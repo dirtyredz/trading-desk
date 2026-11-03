@@ -1,0 +1,24 @@
+# Features
+
+## Onboarding
+
+- [Created] Living maps and Docket phase/owner-decision tracking.
+- [Created] Python 3.12 src package and import smoke; Ruff, strict mypy and pytest configuration.
+- [Created] Verbatim owner-run PowerShell templates; existing structure/Docket gates preserved.
+- [Blocked] Dependency lock and Python gate execution need locally available development packages;
+  no network downloads are authorized. See the onboarding handoff for actual results.
+
+## Planned capabilities
+
+- Phase 0: paper-only broker verification, durable execution/ledger, protection, reconciliation and kill controls.
+- Phase 1: watcher ingestion, deterministic eligibility, durable gates, recording and replay.
+- Phase 2: Haiku triage, recall evaluation, isolated SDK worker and audited gateway.
+- Phase 3: bounded evidence gathering, one analyst, veto judge and shadow research chain.
+- Phase 4: independent controls, complete cost accounting, frozen epochs and forward paper activation.
+- Phase 5: local HTML/CSV reports, proposal-only nightly review, backup/restore and operational burn-in.
+
+No trading code, API calls, orders, credentials or performance claims are delivered.
+Live execution, local LLM implementation, dashboard and distributed deployment are excluded.
+See [roadmap](ROADMAP.md) and [architecture](ARCHITECTURE.md).
+
+_Living doc — refresh with /project-docs when it drifts._
