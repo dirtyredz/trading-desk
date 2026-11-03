@@ -22,12 +22,10 @@ Run from the repo root: `uv run ruff check`, `uv run ruff format --check`,
 `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/owner/owner-run.test.ps1`,
 then `dk check`. Strict mypy covers src and unit tests; pytest selects unit tests only.
 No network, secrets, paid calls, integration suite or burn-in belongs in this gate.
-Use `UV_OFFLINE=1` and `UV_PYTHON_DOWNLOADS=never` when downloads are prohibited.
-Dependencies must first be resolved with authorized `uv lock` / `uv sync --locked`;
-offline onboarding currently cannot produce the lock because tools are not cached.
+Dependencies are locked in `uv.lock`; install with `uv sync --locked`.
 There is no build target yet. The plan's future owner commands are not implemented.
 The existing structure pre-push gate stays in place; the global Stop hook does not
-auto-run Python Ruff yet. Do not merge or push as part of onboarding.
+auto-run Python Ruff yet.
 
 <!-- docket:agent-snippet begin v2 -->
 ## Work items (Docket)

@@ -5,8 +5,7 @@
 - [Created] Living maps and Docket phase/owner-decision tracking.
 - [Created] Python 3.12 src package and import smoke; Ruff, strict mypy and pytest configuration.
 - [Created] Verbatim owner-run PowerShell templates; existing structure/Docket gates preserved.
-- [Blocked] Dependency lock and Python gate execution need locally available development packages;
-  no network downloads are authorized. See the onboarding handoff for actual results.
+- [Created] Locked dev dependencies (`uv.lock`); fast gate (Ruff, mypy, pytest) passes.
 
 ## Planned capabilities
 

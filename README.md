@@ -10,9 +10,7 @@ The [approved plan](docs/plans/2026-11-02-build-plan.md) defines future implemen
 
 ## Development
 
-Use Python 3.12 and uv. Once dependency retrieval is authorized, run `uv lock` and
-`uv sync --locked`. This onboarding was restricted to offline setup; the development
-packages were unavailable locally, so no valid lock or passing Python gate is claimed.
+Use Python 3.12 and uv. Install the locked dev tools with `uv sync --locked`.
 
 From the repository root, the fast gate is:
 

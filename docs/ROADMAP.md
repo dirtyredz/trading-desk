@@ -12,8 +12,7 @@ Onboarding supplies maps, tool configuration and copied scripts only. No phase i
 | 4 — Controls, accounting and frozen paper epoch | Planned. [dk-d5e254ef](items/dk-d5e254ef.md) | Every opportunity reaches independent books; complete costs/equity reconcile; active immutable manifest required for forward paper activation |
 | 5 — Nightly review and burn-in | Planned. [dk-af1986b1](items/dk-af1986b1.md) | Five consecutive reconciled/audited paper sessions, restart/restore drills, immutable nightly proposals; then six-month forward observation |
 
-Phases depend on their predecessor. Offline tooling completion is tracked in
-[dk-4ca4c631](items/dk-4ca4c631.md), before phase 0 implementation can pass its gate.
+Phases depend on their predecessor.
 Owner decisions from plan §7 are separate Docket items, with proposed defaults rather
 than invented approvals. Phase 4 must add `docs/EXPERIMENT.md`; phase 0 operations must
 add `docs/RUNBOOK.md` as the actual commands become available.
