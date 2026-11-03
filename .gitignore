@@ -4,5 +4,17 @@
 .structure-review-pending*
 .structure-review-paused
 .docket/
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+dist/
+build/
+*.egg-info/
+state/
+audit/
+tests/fixtures/recorded_day/
 docs/plans/*.events.jsonl
 docs/plans/*.job.json
