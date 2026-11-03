@@ -1,8 +1,9 @@
 # trading-desk
 
-Python 3.12 onboarding skeleton for a paper-only news research experiment on devpc.
-There is no trading runtime yet. The design rejects live mode; Claude advises and
-deterministic code will control eligibility, risk and orders.
+Python 3.12 paper-only deterministic executor on devpc. Phase 0 implements durable
+intents, risk limits, fill costs, restart reconciliation, bracket supervision and owner
+controls. No LLM, Anthropic dependency, watcher or triage exists. Live mode is rejected.
+Paper connectivity and execution acceptance remain pending owner credentials.
 
 Start with [STRUCTURE.md](STRUCTURE.md), [architecture](docs/ARCHITECTURE.md),
 [decisions](docs/DECISIONS.md), [gotchas](docs/GOTCHAS.md) and [roadmap](docs/ROADMAP.md).
@@ -24,11 +25,49 @@ dk check
 ```
 
 Set `UV_OFFLINE=1` and `UV_PYTHON_DOWNLOADS=never` for no-download verification.
-Pytest defaults to fast offline unit tests only. Runtime SDKs, packaging/build,
-recorded-day replay and opt-in integration checks arrive in their phases.
+Pytest defaults to offline unit tests, including a synthetic restart/recovery sequence.
+`uv build` produces the installable package, including SQL migrations. The recorded-day
+replay arrives in Phase 1. Run `node --test tools/documentation/check.test.mjs` and
+`node tools/documentation/check.mjs` for the documentation tooling.
 The global style Stop hook does not run Ruff yet; use these commands explicitly.
 
-Secrets will come from 1Password runtime injection, never committed config, prompts
-or logs. No credentials are needed for onboarding. Owner steps use the copied
+Secrets come from 1Password runtime injection, never committed config, prompts
+or logs. No credentials are needed for unit tests. Owner steps use the copied
 `scripts/owner/` harness, resolve their own paths and log under ignored `.tmp/`.
 Track work through [Docket](docs/BACKLOG.md); preserve the existing pre-push gate.
+
+## Owner paper check
+
+1. Create an Alpaca **paper** account and set its starting balance to **$25,000**.
+   Record its paper account UUID in `config/paper.toml` as `expected_account_id`.
+   Review the 120 candidate symbols, price caps and FOMC dates before operation.
+2. In 1Password, create item **Alpaca Paper** in vault **Trading**, with fields
+   **api-key** and **secret-key** containing the paper keys. The agent does not
+   access 1Password or create the account. Install/authenticate `op` as the owner.
+3. Copy `config/paper.env.example` to ignored `.env`; it contains only `op://`
+   references. Adjust the vault reference if necessary. Run from this worktree:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/owner/Test-PaperBroker.ps1 -DryRun -EnvFile .env
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/owner/Test-PaperBroker.ps1 -EnvFile .env
+```
+
+Without injected keys or a reference env-file, the check fails closed, including
+`-DryRun`. With references, DryRun validates local prerequisites without reading
+1Password or calling Alpaca. The real check verifies account identity, clock/calendar,
+IEX quote and news REST reads. News streaming entitlement and symbol caps still require
+owner verification; a successful REST read does not establish stream entitlement.
+
+For the small execution check, review a real primary Benzinga article with qualifying
+hard numbers, wait at least 15 minutes after publication, and run during the regular
+entry window (replace the example ID and symbol):
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/owner/Test-PaperBroker.ps1 -EnvFile .env -Submit -Symbol AAPL -NewsId REAL_NEWS_ID -Category earnings -ConfirmNumeric
+```
+
+This uses the normal executor caps and enters foreground supervision until stopped.
+The article is fetched from Alpaca, not supplied as trusted local text. Numeric/category
+attestation is an explicit owner diagnostic step until Phase 1 parsing exists. All Phase 0
+records carry `run_id=diagnostic` and are excluded from the later experiment.
+See the [runbook](docs/RUNBOOK.md) for status, kill/reset, flatten and restart procedures.

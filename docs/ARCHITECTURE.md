@@ -1,6 +1,7 @@
 # Architecture
 
-Design map, not implemented behavior. Authority: [approved plan](plans/2026-11-02-build-plan.md),
+Phase 0 execution is implemented; the research/data flow below remains the future design.
+Authority: [approved plan](plans/2026-11-02-build-plan.md),
 informed by the [architecture review](research/2026-11-02-architecture-soundness.md).
 
 ## Process and credential boundaries
@@ -67,7 +68,50 @@ The plan's schema table is authoritative for full fields.
 Audit blobs are append-only and hash-addressed. Replay uses recorded model outputs
 and observation cutoffs with no network; it verifies plumbing, not renewed LLM choices.
 Rules-only, matched-event SPY, SPY buy-and-hold and Claude shadow books retain all
-opportunities, including drops/vetoes. Charge 15 bps per fill, with 10/20-bps sensitivity,
+opportunities, including drops/vetoes. Charge 5 bps per fill, with 10/15/20-bps sensitivity,
 and all model/data overhead. Nightly review proposes a new epoch without editing the active one.
+
+## Delivered Phase 0 execution
+
+`app.py` binds a local state directory to one expected paper account. A Windows global
+named mutex keyed by account serializes writers even across worktrees. SQLite WAL uses
+FULL synchronization and immediate transactions. The portable non-Windows fallback
+locks the state directory; Windows is the supported deployment target.
+
+The executor fetches fresh account, positions, nested orders, calendar and IEX quote,
+then rechecks all configured limits. Integer sizing takes the minimum of position,
+stop-risk, gross, turnover, cash and buying-power capacity. Pending reservations count
+against capacity; rejected submissions consume the daily allowance. The loss baseline
+is broker previous-session equity, persisted by exchange date; haircut costs contribute
+to the net loss halt. Modelled capital is capped at $25,000, never broker default buying
+power; lower actual equity tightens position/risk/gross caps. Turnover also respects the
+persisted start-of-session equity. Submission carries a validation expiry bounded by
+quote freshness, proposal expiry, session cutoff and the FOMC cutoff; the adapter checks
+it immediately before POST, after its account and asset reads.
+
+The durable sequence is `prepared -> submitting -> broker status`; exceptions leave
+`unknown`. Recovery looks up the original client ID and never repeats the POST. A
+missing lookup leaves the reservation and blocks entries. The same rule applies to
+emergency reductions. Cancellation must become terminal and actual quantity must be
+re-read before any replacement exit. Account-wide snapshots detect manual positions,
+unknown orders and fill/quantity discrepancies. Explicit reset requires clean reconciliation.
+
+Order updates arrive on a read-only SDK thread; a bounded queue transfers them to the
+single writer. REST polling reconciles even without stream updates. Cumulative fills
+produce append-only quantity/notional deltas and a 5-bps cost once; duplicate/older
+updates cannot reverse a fill. Revisions to already-booked notional halt for recovery.
+
+Parent cancellation deadlines, first-fill time, five-second partial protection deadlines,
+holding deadlines and flat timestamps persist. Full fills require matching-price,
+matching-quantity broker stop and target legs. Missing protection cancels/reconciles and
+flattens; both legs filling causes short-cover recovery. Reduction remains available
+without a quote feed. Unconfirmed cancellation or an ambiguous exit blocks a competing
+exit. Removing protection during a reduction conservatively latches a kill until an
+owner reset after reconciliation. Stop requests preserve broker protection; kill requests
+persist and cancel working entry parents, while explicit close requests flatten.
+
+Phase 0 only authorizes explicit owner diagnostics using fetched primary Benzinga news
+and owner numeric/category attestation. There is no automated strategy activation.
+See [runbook](RUNBOOK.md); acceptance still requires the credentialed paper check.
 
 _Living doc — refresh with /project-docs when it drifts._

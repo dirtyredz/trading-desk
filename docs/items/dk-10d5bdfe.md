@@ -2,7 +2,7 @@
 id: dk-10d5bdfe
 type: feature
 created: 2026-11-02
-status: todo
+status: wip
 since: 2026-11-02
 area: delivery
 priority: P2

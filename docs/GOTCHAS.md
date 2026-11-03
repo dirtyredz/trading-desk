@@ -11,10 +11,11 @@ Reconfirm entitlements and broker rules when implementing connectivity.
   configuration and enforce unlevered capacity in the executor; a margin account's
   displayed buying power is not permission to borrow.
 - **Optimistic paper fills:** Paper models no latency slippage, impact or queue position.
-  Use 15 bps per fill (10/20 sensitivity), recorded executable quotes and full operating
+  Use 5 bps per fill (10/15/20 sensitivity), recorded executable quotes and full operating
   expenses; broker paper equity alone is not net experiment performance.
 - **IEX stream limit:** The plan records a 30-symbol Basic limit. Budget up to 25 owner
-  stocks plus SPY and held names, checking the actual union. IEX is not consolidated SIP;
+  active/held stocks plus SPY, checking the actual union. The broader 120-name universe
+  uses decision-time snapshots, not a 120-symbol stream. IEX is not consolidated SIP;
   label the feed, verify entitlement and never silently substitute delayed data.
 - **devpc off at close:** Local jobs cannot flatten while the PC is down. Preserve broker
   protection and record a strategy breach; an independent always-on supervisor is required
@@ -34,5 +35,39 @@ Reconfirm entitlements and broker rules when implementing connectivity.
   but never auth headers or credentials. Failed persistence blocks research-driven entry.
 - **Python style hook:** The global `style-stop.js` does not yet run Ruff. Run the explicit
   fast gate; configuration alone does not make the Stop hook enforce Python style.
+
+## Phase 0 operations
+
+- **Credentials:** expected 1Password item is `Trading/Alpaca Paper`, fields `api-key`
+  and `secret-key`. `config/paper.env.example` contains references; copy to ignored
+  `.env` and use `Test-PaperBroker.ps1 -EnvFile .env`. No credential fallback exists.
+  Missing keys fail even DryRun; neither the agent nor DryRun reads 1Password.
+- **Account:** fill in `expected_account_id` with the paper UUID. Live mode and alternate
+  endpoints fail validation. State binds to that UUID; use a fresh directory for another
+  account. Set the paper balance to $25,000 before initial acceptance.
+- **SDK boundary:** pinned alpaca-py 0.44.0 uses private `_retry`/`_session` hooks for
+  zero POST retries, bounded transport timeouts and no ambient proxy credentials.
+  Nested lookup is necessary to inspect bracket legs. Test these hooks on SDK upgrades.
+  The SDK imports deprecated `websockets.legacy`; the unit gate reports that warning.
+- **No implicit repair POST:** even a lookup returning 404 does not prove a timed-out
+  submission failed. The reservation stays unresolved until broker evidence or owner
+  investigation settles it; do not delete state or manufacture a new client ID.
+- **Calendar:** FOMC days must be configured; no entries from 13:45 New York on listed
+  days. Unknown earnings/coverage blocks multi-day holds only. Multi-day diagnostics
+  require verified coverage and three actual exchange sessions. The CLI defaults to
+  intraday. No current FOMC dates or earnings claims are invented in shipped config.
+- **Polling and outages:** the five-second deadline is persisted and checked each loop,
+  not a network latency guarantee. Slow broker requests, downtime and an offline PC can
+  extend exposure. Full-fill protection and cancellation races need paper validation.
+- **Conservative recovery:** manual/unmatched positions halt entries; unknown long
+  positions require explicit owner close. Fractional discrepancies halt for owner
+  recovery. Both-exit short exposure is covered only after confirmed cancellations.
+  Removing bracket protection for a reduction latches kill; reset only when reconciled.
+- **Stop versus kill:** stopping supervision does not flatten. A kill request file is
+  durable even if credentials are absent; every subsequent assembled executor consumes
+  it before permitting entries. Status is read-only; stale heartbeat is unhealthy.
+- **Entitlements:** REST IEX/news reads are checked by the owner script. News stream
+  inclusion and symbol-count rules remain unverified until keys exist. All orders use
+  whole shares; fractional bracket support is not assumed or exercised.
 
 _Living doc — refresh with /project-docs when it drifts._

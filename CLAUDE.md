@@ -1,13 +1,13 @@
 # trading-desk
 
-Python 3.12, docs/tooling skeleton only. No trading runtime exists. Follow the
+Python 3.12, Phase 0 paper-only executor; owner connectivity acceptance is pending. Follow the
 [approved plan](docs/plans/2026-11-02-build-plan.md); read [STRUCTURE.md](STRUCTURE.md),
 [architecture](docs/ARCHITECTURE.md), [decisions](docs/DECISIONS.md) and
 [gotchas](docs/GOTCHAS.md) before changes. [Roadmap](docs/ROADMAP.md) records planned phases.
 
 ## Working here
 
-- Paper-only: future clients must verify the paper endpoint/account and reject live mode.
+- Paper-only: clients verify the paper endpoint/account and reject live mode.
 - Trading service alone owns broker credentials and state; model output is advice.
 - Secrets come from 1Password runtime injection. Never commit or log them; no subscription fallback.
 - Use the declared src homes, behavior-free initializers and responsibility-based tests.
@@ -23,7 +23,8 @@ Run from the repo root: `uv run ruff check`, `uv run ruff format --check`,
 then `dk check`. Strict mypy covers src and unit tests; pytest selects unit tests only.
 No network, secrets, paid calls, integration suite or burn-in belongs in this gate.
 Dependencies are locked in `uv.lock`; install with `uv sync --locked`.
-There is no build target yet. The plan's future owner commands are not implemented.
+`uv build` packages the runtime and SQL migration. Owner commands and credential setup
+are documented in [README.md](README.md) and [runbook](docs/RUNBOOK.md).
 The existing structure pre-push gate stays in place; the global Stop hook does not
 auto-run Python Ruff yet.
 

@@ -2,9 +2,9 @@
 
 ## Overview
 
-Python 3.12 onboarding skeleton. Only the package initializer, import smoke test,
-tool configuration and copied owner-script templates exist. All trading components
-below are planned; do not pre-create empty future modules.
+Python 3.12 Phase 0 implementation. Config, contracts, WAL storage, broker adapters,
+execution, fill accounting and runtime controls are delivered. Research, ingestion,
+watchers and experiment components remain planned; no empty future modules exist.
 
 ## Architecture at a glance
 
@@ -16,20 +16,21 @@ and the [approved file map](docs/plans/2026-11-02-build-plan.md#2-placement).
 
 ```text
 src/trading_desk/
-  __init__.py                  # present; no behavior
-  app.py, cli.py               # planned assembly and dispatch
+  __init__.py                  # no behavior
+  app.py, cli.py               # assembly/lifecycle and owner command dispatch
   config/, contracts/, storage/, broker/, execution/, accounting/, runtime/
   data/, strategy/, watchers/, gates/, replay/, research/, triage/
-  experiments/, reporting/     # all responsibility directories are planned
-config/                       # planned nonsecret settings and epoch manifests
+  experiments/, reporting/     # data through reporting remain planned
+config/                       # paper policy, 120 candidate symbols, op reference template
 prompts/                      # planned versioned role prompts
-scripts/owner/                # copied PowerShell templates
-tests/unit/                   # import smoke; future responsibility-based tests
+scripts/owner/                # owner commands and unchanged copied logging harness
+tests/unit/                   # offline executor, adapter, storage and runtime tests
+tools/documentation/          # dependency-free local-link checker and Node tests
 tests/replay/, tests/fixtures/, tests/evals/, tests/integration/ # planned
 docs/                         # living maps, historical sources, Docket items
 ```
 
-Enforced homes (planned homes reserve placement, not delivered features):
+Enforced homes (Phase 1+ homes reserve placement, not delivered features):
 
 - `src/trading_desk/config/` — validated settings and 1Password access.
 - `src/trading_desk/contracts/` — versioned event, decision, execution, research and experiment schemas.
@@ -48,8 +49,8 @@ Enforced homes (planned homes reserve placement, not delivered features):
 - `src/trading_desk/experiments/` — epochs, common cohorts, controls and shadow execution.
 - `src/trading_desk/reporting/` — performance, statistics and report rendering.
 - `src/trading_desk/__init__.py` — behavior-free package initializer.
-- `src/trading_desk/app.py` — planned dependency assembly only.
-- `src/trading_desk/cli.py` — planned command dispatch only.
+- `src/trading_desk/app.py` — dependency assembly and lifecycle only.
+- `src/trading_desk/cli.py` — owner command dispatch only.
 - `config/` — nonsecret paper, universe, calendar and frozen epoch inputs.
 - `prompts/` — immutable role/version prompt assets.
 - `scripts/owner/` — owner entry points; owner-run 1.0.0 copied verbatim from `~/.claude/templates/scripts/`.
@@ -66,7 +67,11 @@ Adapters emit contracts into durable storage; watchers/gates request research;
 research returns proposals; execution rechecks trusted state and writes broker intents.
 Accounting consumes fills; experiments/reporting consume the audited record.
 Policy belongs in its responsibility module, never app/CLI or PowerShell.
-The current smoke test exposes only package importability. No runtime API has callers.
+The CLI assembles the executor. Alpaca is accessed only through `broker/`; the read-only
+order-update thread sends data to a bounded queue, and the writer alone persists it.
+`runtime/supervisor.py` owns the account-scoped Windows mutex and foreground loop.
+`storage/migrations/001_core.sql` ships in the wheel. `tests/unit/fakes.py` models broker
+acceptance, delayed cancellation and fills independently; network calls fail in tests.
 Keep files below about 800 lines. Root files are configuration/documentation only.
 Runtime `.tmp/`, `.venv/`, `state/`, `audit/` and private recorded fixtures are ignored.
 

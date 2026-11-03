@@ -73,4 +73,29 @@ state. A separate gateway captures the actual SDK-assembled request/response bod
 use uv, Ruff, strict mypy and pytest. Runtime SDK/Pydantic dependencies arrive with their phases.
 **Rejected:** Matching sibling TypeScript projects at the expense of the chosen trading/data stack.
 
+## 2026-11-02 — Phase 0 implementation choices
+
+- **Owner diagnostic authority:** Phase 0 fetches a selected real primary Benzinga
+  article and requires owner attestation of its numeric category. It cannot submit
+  arbitrary local text as primary news. Automated parsing/eligibility is Phase 1;
+  every current run is labelled diagnostic, with no LLM dependencies.
+- **Ambiguous means reserved:** never retry an order POST, even after a 404 lookup.
+  Unknown entries/exits retain their identity and block competing actions. Operator
+  investigation is preferable to manufacturing a replacement order after uncertainty.
+- **Partial protection:** choose the permitted cancel/reconcile/flatten recovery branch,
+  rather than introducing a second OCO protection implementation. Missing or modified
+  bracket prices/quantities latch a kill. Exits do not depend on market-data availability.
+- **Loss baseline:** persist broker `last_equity` for each exchange session, avoiding
+  a late-start baseline that ignores losses. Limits use $25k modelled capital; net loss
+  includes fill haircuts. Deposits/corporate actions require owner reconciliation.
+- **Writer ownership:** global account-scoped Windows mutex, WAL/FULL SQLite, one
+  synchronous writer, bounded read-only SDK stream queue and REST reconciliation.
+  SDK 0.44.0 private transport hooks are covered by adapter tests. No service process
+  is launched by implementation; owner scripts run in the foreground.
+- **Operational activation:** empty expected account UUID and missing keys fail closed.
+  Ship a 120-name candidate universe for owner review, not a claimed current index list.
+  Unknown earnings/calendar coverage blocks multi-day holds only. Owner verifies FOMC
+  dates and entitlement before operation. A logon task is owner opt-in and not installed
+  or started by implementation; unattended burn-in remains Phase 5.
+
 _Living doc — refresh with /project-docs when it drifts._
