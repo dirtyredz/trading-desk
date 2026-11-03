@@ -1,16 +1,36 @@
 [project]
 name = "trading-desk"
 version = "0.1.0"
-description = "Paper-only trading research system (onboarding skeleton)"
+description = "Paper-only deterministic trading executor"
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
-dependencies = []
+dependencies = [
+    "alpaca-py>=0.44.0",
+    "pydantic>=2.14.2",
+    "tzdata>=2026.6",
+]
 
 [dependency-groups]
-dev = ["ruff>=0.14", "mypy>=1.18", "pytest>=8.4"]
+dev = [
+    "ruff>=0.14",
+    "mypy>=1.18",
+    "pytest>=8.4",
+    "build>=1.6.1",
+    "types-requests>=2.33.0.20261030",
+]
 
-[tool.uv]
-package = false
+[project.scripts]
+trading-desk = "trading_desk.cli:main"
+
+[build-system]
+requires = ["setuptools==84.2.1"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+trading_desk = ["storage/migrations/*.sql"]
 
 [tool.ruff]
 target-version = "py312"
@@ -29,4 +49,4 @@ mypy_path = "src"
 [tool.pytest.ini_options]
 testpaths = ["tests/unit"]
 pythonpath = ["src"]
-addopts = "-ra"
+addopts = "-ra --basetemp=.tmp/pytest"

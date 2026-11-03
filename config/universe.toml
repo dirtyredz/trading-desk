@@ -1,0 +1,16 @@
+# Initial 120-name candidate universe; owner reviews liquidity before operation.
+# Executor price filter: at least one whole share must fit all position caps.
+universe = [
+ "AAPL", "ABBV", "ABT", "ACN", "ADBE", "ADI", "ADP", "AIG", "AMAT", "AMD",
+ "AMGN", "AMT", "AMZN", "ANET", "AVGO", "AXP", "BA", "BAC", "BK", "BKNG",
+ "BLK", "BMY", "BRK.B", "C", "CAT", "CCI", "CDNS", "CL", "CMCSA", "COF",
+ "COP", "COST", "CRM", "CSCO", "CSX", "CVS", "CVX", "DE", "DHR", "DIS",
+ "DUK", "EMR", "ETN", "F", "FDX", "GD", "GE", "GILD", "GM", "GOOG",
+ "GOOGL", "GS", "HD", "HON", "IBM", "INTC", "INTU", "ISRG", "JNJ", "JPM",
+ "KLAC", "KO", "LIN", "LLY", "LMT", "LOW", "LRCX", "MA", "MCD", "MDLZ",
+ "MDT", "MET", "META", "MMM", "MO", "MRK", "MS", "MSFT", "MU", "NEE",
+ "NFLX", "NKE", "NOW", "NVDA", "ORCL", "OXY", "PANW", "PEP", "PFE", "PG",
+ "PLD", "PM", "PNC", "PYPL", "QCOM", "REGN", "RTX", "SBUX", "SCHW", "SLB",
+ "SNPS", "SO", "SPG", "T", "TGT", "TMO", "TMUS", "TSLA", "TXN", "UNH",
+ "UNP", "UPS", "USB", "V", "VZ", "WFC", "WMT", "XOM", "SPY", "UBER"
+]

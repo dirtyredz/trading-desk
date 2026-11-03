@@ -1,0 +1,12 @@
+# Populate the paper UUID from the Alpaca dashboard. Empty fails closed.
+mode = "paper"
+expected_account_id = ""
+equity = "25000"
+feed = "iex"
+stop_pct = ".02"
+target_pct = ".04"
+haircut_bps = "5"
+# Owner maintains upcoming FOMC dates before operation. Unknown calendars
+# block multi-day holds only; no invented calendar dates are shipped.
+fomc_days = []
+earnings_known = []

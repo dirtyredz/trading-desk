@@ -1,0 +1,37 @@
+"""Dependency assembly and lifecycle only."""
+
+from collections.abc import Iterator
+from contextlib import contextmanager
+from pathlib import Path
+
+from trading_desk.broker.alpaca import Alpaca
+from trading_desk.config.secrets import credentials
+from trading_desk.config.settings import load_settings
+from trading_desk.execution.service import Executor
+from trading_desk.runtime.supervisor import writer_lock
+from trading_desk.storage.database import Database
+from trading_desk.storage.event_store import EventStore
+from trading_desk.storage.execution_store import ExecutionStore
+
+
+@contextmanager
+def assemble(root: Path) -> Iterator[tuple[Executor, Alpaca]]:
+    secrets = credentials()
+    settings = load_settings(root)
+    with writer_lock(settings.expected_account_id, root / "state"):
+        broker = Alpaca(settings, secrets)
+        db = Database(root / "state/desk.sqlite3")
+        try:
+            store = ExecutionStore(db)
+            if (root / "state/kill.request").exists():
+                store.set("kill", "owner kill")
+                (root / "state/kill.request").unlink()
+            bound = store.get("account_id")
+            if bound and bound != settings.expected_account_id:
+                raise ValueError("state directory belongs to another paper account")
+            broker.account()
+            store.set("account_id", settings.expected_account_id)
+            yield Executor(settings, store, EventStore(db), broker), broker
+        finally:
+            db.close()
+            broker.close()
