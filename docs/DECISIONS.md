@@ -20,7 +20,7 @@ supersedes the matching rows of plan §7 and the per-fill cost line in the revie
 | Long-only | Keep long-only. Add a shadow-only short book on negative-surprise events, with a borrow-fee haircut, to measure what long-only forfeits. |
 | Stop/target | 2% / 4% kept, but **calibrate against the week-one recording before the epoch freezes**. |
 | Kept as planned | Numerical news coverage, multi-day exposure, minimum hold vs protection, PC outage at close, partial entries during outages, Haiku veto judge, Ollama interface-only, all other Phase 0 limits. |
-| Tiny live experiment | Open — separate owner decision. |
+| Tiny live experiment | **Yes, from month 2:** a small real-money account, tiny positions, same rules and limits, solely to measure real fills (~50–100 fills) and replace the 5 bps estimate. Needs its own phase and explicit live-mode switch; Phases 0–5 stay paper-only. |
 
 To verify in Phase 0: whether the free plan includes the news stream and whether news counts against the 30-symbol cap; whether brackets work with fractional sizes; paper account starting balance.
 
