@@ -2,7 +2,7 @@
 id: dk-ab16d60b
 type: task
 created: 2026-11-02
-status: todo
+status: done
 since: 2026-11-02
 area: owner-decisions
 priority: P2

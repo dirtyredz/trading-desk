@@ -2,7 +2,7 @@
 id: dk-b58f17be
 type: task
 created: 2026-11-02
-status: todo
+status: done
 since: 2026-11-02
 area: owner-decisions
 priority: P2

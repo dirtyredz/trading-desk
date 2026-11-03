@@ -3,6 +3,27 @@
 Accepted design, pending implementation. Sources: [plan](plans/2026-11-02-build-plan.md)
 and [review §7](research/2026-11-02-architecture-soundness.md#7-top-changes-ranked-by-impact).
 
+## 2026-11-02 — Starting policy (owner-confirmed)
+
+Source: [policy-defaults review](research/2026-11-02-policy-defaults-review.md). This ADR
+supersedes the matching rows of plan §7 and the per-fill cost line in the review-changes ADR below.
+
+| Policy | Decision |
+|---|---|
+| Account size | Model **$25,000** (paper equity set to match; never Alpaca's default balance). Caps become $1,250 intraday / $625 multi-day. |
+| Universe | About **100–150** liquid names (S&P 100 plus the most liquid mid-caps), plus SPY and held names. Price filter so one share fits the position cap. Stream quotes only for held names, active opportunities and SPY (Basic plan: 30 symbols); snapshot others at decision time. |
+| Market data | **IEX real-time** for the formal epoch, labelled IEX-only. Free historical SIP (older than 15 min) for after-the-fact marking. No $99/mo SIP until a pre-cost result is promising. |
+| Cost haircut | **5 bps per fill** primary; 10/15/20 bps sensitivities. Replace with measured slippage when live data exists. |
+| Statistical success | Pre-register the minimum detectable effect. Event-level paired comparison (Claude vs rules-only) co-primary with the daily Newey-West series. "Inconclusive/underpowered" is an expected outcome. Primary result is **before** Claude/data cost; break-even equity is reported secondarily. |
+| FOMC | No new entries on FOMC days from **13:45 ET to the end of the entry window** (covers the press conference). |
+| Earnings calendar | Free API as advisory input; no manual issuer-IR upkeep. Unknown dates block **multi-day holds only**. |
+| Long-only | Keep long-only. Add a shadow-only short book on negative-surprise events, with a borrow-fee haircut, to measure what long-only forfeits. |
+| Stop/target | 2% / 4% kept, but **calibrate against the week-one recording before the epoch freezes**. |
+| Kept as planned | Numerical news coverage, multi-day exposure, minimum hold vs protection, PC outage at close, partial entries during outages, Haiku veto judge, Ollama interface-only, all other Phase 0 limits. |
+| Tiny live experiment | Open — separate owner decision. |
+
+To verify in Phase 0: whether the free plan includes the news stream and whether news counts against the 30-symbol cap; whether brackets work with fractional sizes; paper account starting balance.
+
 ## 2026-11-02 — Paper-only; reject live mode
 
 **Why:** Phases 0–5 test operations and a preregistered hypothesis with explicit paper
@@ -21,7 +42,7 @@ endpoint/account identity. Six months cannot automatically authorize live tradin
 | 6. Injection containment | Primary news alone authorizes entries; schema/symbol checks and bounded read tools | Web-text authority, arbitrary broker arguments or shell access |
 | 7. Robust data and audit | REST backfill/dedupe, freshness, latency/feed provenance and verbatim model transport records | Stream continuity assumptions or reconstructed prompts as complete audit |
 
-**Cost resolution:** The review says 10–20 bps round trip. The approved plan deliberately
+**Cost resolution (superseded by "Starting policy" above: 5 bps per fill primary):** The review says 10–20 bps round trip. The approved plan deliberately
 supersedes this with **15 bps on every fill**, 10/20-bps-per-fill sensitivities, including
 partial/emergency exits. Preserve raw prices and do not double-charge executable spreads.
 The review's early-live and Opus suggestions are not part of the approved phases 0–5.
