@@ -38,8 +38,15 @@ class Settings(BaseModel):
     earnings_known: tuple[str, ...] = ()
 
     def verify_account(self, account_id: str) -> None:
-        if not self.expected_account_id or account_id != self.expected_account_id:
-            raise ValueError("expected paper-account ID is missing or mismatched")
+        if not self.expected_account_id:
+            raise ValueError(
+                "expected_account_id is empty; run paper-check to discover the paper account ID"
+            )
+        if account_id != self.expected_account_id:
+            raise ValueError(
+                f"paper-account ID mismatch: observed {account_id}, "
+                f"expected {self.expected_account_id}"
+            )
 
 
 def load_settings(root: Path) -> Settings:

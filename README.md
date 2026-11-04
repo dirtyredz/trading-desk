@@ -39,7 +39,9 @@ Track work through [Docket](docs/BACKLOG.md); preserve the existing pre-push gat
 ## Owner paper check
 
 1. Create an Alpaca **paper** account and set its starting balance to **$25,000**.
-   Record its paper account UUID in `config/paper.toml` as `expected_account_id`.
+   The dashboard shows only the account number, so leave `expected_account_id`
+   empty at first: the step-3 check reads the paper account, prints its UUID and
+   number, then fails with the exact line to put in `config/paper.toml`. Set it and re-run.
    Review the 120 candidate symbols, price caps and FOMC dates before operation.
 2. In 1Password, create item **Alpaca Paper** in vault **Trading**, with fields
    **api-key** and **secret-key** containing the paper keys. The agent does not

@@ -8,6 +8,7 @@ from typing import Literal, cast
 
 from trading_desk.app import assemble
 from trading_desk.broker.alpaca import translate
+from trading_desk.broker.discovery import require_configured_id
 from trading_desk.config.secrets import credentials
 from trading_desk.config.settings import load_settings
 from trading_desk.contracts.decisions import Proposal
@@ -57,7 +58,9 @@ def main() -> int:
                 except RuntimeError:
                     print("Kill queued for active writer")
         else:
-            credentials()  # clear missing-key message before configuration/account checks
+            keys = credentials()  # clear missing-key message before configuration/account checks
+            if args.command == "paper-check":
+                require_configured_id(load_settings(root), keys)
             with assemble(root) as (executor, broker):
                 now = datetime.now(UTC)
                 if args.command == "start":

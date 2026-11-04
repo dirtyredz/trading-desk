@@ -210,6 +210,6 @@ def test_cancel_fill_race_uses_reconciled_quantity(
 
 def test_account_mismatch_never_submits(rig: Rig) -> None:
     rig.broker.balance = rig.broker.balance.model_copy(update={"account_id": "live-or-other"})
-    with pytest.raises(ValueError, match="mismatched"):
+    with pytest.raises(ValueError, match="mismatch: observed live-or-other"):
         rig.executor.enter(rig.proposal(), NOW)
     assert not rig.broker.submitted

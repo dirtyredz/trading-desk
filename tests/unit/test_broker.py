@@ -81,3 +81,15 @@ def test_bracket_request_shape(rig: Rig, monkeypatch: pytest.MonkeyPatch) -> Non
         assert request[0].take_profit and request[0].take_profit.limit_price == 104
     finally:
         broker.close()
+
+
+def test_empty_expected_id_refuses_trading_client() -> None:
+    with pytest.raises(ValueError, match="required"):
+        Alpaca(Settings(), Credentials(key=SecretStr("fake"), secret=SecretStr("fake")))
+
+
+def test_verify_account_names_observed_id_on_mismatch() -> None:
+    with pytest.raises(ValueError, match="observed other-id"):
+        Settings(expected_account_id="paper-id").verify_account("other-id")
+    with pytest.raises(ValueError, match="empty"):
+        Settings().verify_account("any-id")

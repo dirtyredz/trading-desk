@@ -1,4 +1,4 @@
-# Populate the paper UUID from the Alpaca dashboard. Empty fails closed.
+# Paper account UUID. Empty fails closed; run Test-PaperBroker.ps1 to print it.
 mode = "paper"
 expected_account_id = ""
 equity = "25000"

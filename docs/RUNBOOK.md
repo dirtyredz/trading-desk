@@ -71,3 +71,10 @@ README explicit real-news diagnostic command and confirm entry, stop and target 
 Exercise restart after submission, partial fill cancellation, kill persistence and a real
 scheduled close. Confirm fills and 5-bps costs in the local ledger. The fake-broker suite
 proves state-machine behavior, not broker execution semantics or latency guarantees.
+
+## Finding the paper account ID
+
+The Alpaca dashboard shows only the account number. With `expected_account_id` empty,
+`Test-PaperBroker.ps1` performs a read-only `GET /v2/account` on the paper endpoint, prints
+the account number and UUID, then fails with the line to set in `config/paper.toml`.
+Start, close and every order path still refuse an empty or mismatched ID.

@@ -21,6 +21,7 @@ def test_read_connectivity_never_submits_recovery(
 
     monkeypatch.setattr(cli, "assemble", assembled)
     monkeypatch.setattr(cli, "credentials", lambda: None)
+    monkeypatch.setattr(cli, "load_settings", lambda root: rig.settings)
     monkeypatch.setattr("sys.argv", ["desk", "paper-check", "--root", str(rig.root)])
     assert cli.main() == 1
     assert len(rig.broker.submitted) == 1
@@ -50,3 +51,29 @@ def test_kill_latches_even_when_cancel_transport_fails(
         rig.executor.kill("owner", NOW)
     rig.restart()
     assert rig.store.get("kill") == "owner"
+
+
+def test_empty_id_discovery_prints_uuid_and_fails(
+    rig: Rig, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from pydantic import SecretStr
+
+    from trading_desk.broker import discovery
+    from trading_desk.config.secrets import Credentials
+    from trading_desk.config.settings import Settings
+
+    keys = Credentials(key=SecretStr("sekrit-key"), secret=SecretStr("sekrit-secret"))
+    monkeypatch.setattr(cli, "credentials", lambda: keys)
+    monkeypatch.setattr(cli, "load_settings", lambda root: Settings())
+    monkeypatch.setattr(discovery, "discover_account", lambda s, c: ("uuid-123", "PA3W0001"))
+
+    def forbidden(root: Path) -> None:
+        raise AssertionError("must not assemble with an empty ID")
+
+    monkeypatch.setattr(cli, "assemble", forbidden)
+    monkeypatch.setattr("sys.argv", ["desk", "paper-check", "--root", str(rig.root)])
+    assert cli.main() == 1
+    out = capsys.readouterr().out
+    assert 'expected_account_id = "uuid-123"' in out
+    assert "PA3W0001" in out
+    assert "sekrit" not in out
