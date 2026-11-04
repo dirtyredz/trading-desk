@@ -17,6 +17,19 @@ class EventStore:
             (event.event_id, event.model_dump_json()),
         )
 
+    def admit(self, event: Event) -> Event:
+        """Store a freshly fetched event, or return the stored original for a retry.
+
+        A refetch of the same provider revision differs only in fetch-time `received_at`;
+        the first receipt stays authoritative for the 15-minute/24-hour eligibility checks.
+        Any other difference is still an ID collision (put raises).
+        """
+        previous = self.get(event.event_id)
+        if previous and previous == event.model_copy(update={"received_at": previous.received_at}):
+            return previous
+        self.put(event)
+        return event
+
     def get(self, event_id: str) -> Event | None:
         row = self.db.connection.execute(
             "SELECT payload FROM events WHERE event_id=?", (event_id,)

@@ -33,6 +33,19 @@ def test_wal_event_queue_and_transaction_rollback(rig: Rig) -> None:
     assert not rig.events.pending()
 
 
+def test_admit_reuses_stored_event_on_refetch_but_rejects_content_change(rig: Rig) -> None:
+    stored = rig.events.get("e")
+    assert stored
+    refetched = stored.model_copy(update={"received_at": stored.received_at + timedelta(minutes=4)})
+    assert rig.events.admit(refetched) == stored  # original receipt time preserved
+    assert rig.events.get("e") == stored
+    for change in ({"raw": "edited"}, {"symbols": ("ZZZ",)}, {"category": "other"}):
+        with pytest.raises(ValueError, match="collision"):
+            rig.events.admit(refetched.model_copy(update=change))
+    fresh = stored.model_copy(update={"event_id": "new"})
+    assert rig.events.admit(fresh) == fresh
+
+
 def test_partial_fill_costs_and_out_of_order_updates(rig: Rig) -> None:
     order = Order(
         correlation_id="o",

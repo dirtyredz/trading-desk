@@ -102,7 +102,7 @@ def main() -> int:
                             args.news_id,
                             cast(Literal["earnings", "guidance", "analyst"], args.category),
                         )
-                        executor.events.put(event)
+                        event = executor.events.admit(event)
                         now = datetime.now(UTC)
                         executor.enter(
                             Proposal(
