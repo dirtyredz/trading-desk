@@ -2,7 +2,7 @@
 
 import hashlib
 from collections.abc import Callable
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import ROUND_CEILING, Decimal
 from zoneinfo import ZoneInfo
 
@@ -12,14 +12,20 @@ from trading_desk.broker.errors import describe_error
 from trading_desk.config.settings import Settings
 from trading_desk.contracts.decisions import Proposal
 from trading_desk.contracts.events import require_aware
-from trading_desk.contracts.execution import TERMINAL, Intent, Order, Position, Session
+from trading_desk.contracts.execution import TERMINAL, Account, Intent, Order, Position, Session
 from trading_desk.execution.limits import capacity, entry_reasons, may_exit, submission_deadline
+from trading_desk.execution.partial import attach_protection
 from trading_desk.execution.protection import requires_recovery
-from trading_desk.execution.reconciliation import reconcile
+from trading_desk.execution.reconciliation import reconcile, settled
 from trading_desk.execution.session_exit import exit_deadline, overdue
 from trading_desk.execution.sizing import size
 from trading_desk.storage.event_store import EventStore
 from trading_desk.storage.execution_store import ExecutionStore
+
+# Supervision cadence. Each exposed tick costs ~4 REST calls (account, open orders, positions,
+# one nested order read), so 2 s stays near 120 requests/minute against Alpaca's 200.
+EXPOSED_POLL_SECONDS = 2.0
+IDLE_POLL_SECONDS = 5.0
 
 
 class Executor:
@@ -34,10 +40,13 @@ class Executor:
         self.settings, self.store, self.events, self.broker = settings, store, events, broker
         self.clock = clock or (lambda: datetime.now(UTC))
         self.store.set("ready", "0")
+        self._account: Account | None = None
+        self._sessions: dict[date, list[Session]] = {}
 
     def refresh(self, now: datetime) -> tuple[list[Position], list[Order], list[str]]:
         require_aware(now)
-        return reconcile(self.store, self.broker, self.settings, now)
+        self._account = self.broker.account()  # one account read per refresh, shared with tick
+        return reconcile(self.store, self.broker, self.settings, now, self._account)
 
     def kill(self, reason: str, now: datetime) -> None:
         self.store.set("kill", reason or "owner kill")  # persist before any fallible I/O
@@ -65,7 +74,7 @@ class Executor:
             record_fill(self.store, order, self.settings.haircut_bps)
         self.store.set("ready", "0")  # REST must reconcile positions before authority returns
 
-    def _submit(self, intent: Intent) -> Intent:
+    def submit_intent(self, intent: Intent) -> Intent:
         stored = next((i for i in self.store.intents() if i.intent_id == intent.intent_id), None)
         if stored != intent or intent.state != "prepared":
             raise ValueError("submission requires an unsubmitted durable reservation")
@@ -176,7 +185,7 @@ class Executor:
         with self.store.db.transaction():
             self.store.save(intent)
             self.store.activity("entry_attempt", now, intent.intent_id)
-        self._submit(intent)
+        self.submit_intent(intent)
         self.refresh(now)
         return next(i for i in self.store.intents() if i.intent_id == intent.intent_id)
 
@@ -254,15 +263,17 @@ class Executor:
             exit_at=now,
         )
         self.store.save(intent)
-        self._submit(intent)
+        self.submit_intent(intent)
 
     def tick(self, now: datetime) -> None:
         positions, orders, problems = self.refresh(now)
         day = now.astimezone(ZoneInfo("America/New_York")).date()
-        sessions = self.broker.sessions(day, day)
-        session = next((s for s in sessions if s.day == day), None)
+        if day not in self._sessions:
+            self._sessions = {day: self.broker.sessions(day, day)}  # one calendar read per day
+        session = next((s for s in self._sessions[day] if s.day == day), None)
         if session:
-            self.check_loss(session, now)
+            self.check_loss(session, now, self._account)
+        acted = False
         if self.store.get("kill") or problems:
             self.kill(self.store.get("kill") or "reconciliation failed", now)
         for intent in self.store.intents():
@@ -276,23 +287,37 @@ class Executor:
                 order = self.broker.lookup(intent.client_id)
                 if order and order.status not in TERMINAL:
                     self.broker.cancel(order.order_id)
+                    acted = True
             position = next((p for p in positions if p.symbol == intent.symbol), None)
             if now >= intent.exit_at + timedelta(minutes=10) and position:
                 self.store.set("close_breach", intent.symbol + ": flat confirmation overdue")
             if position and requires_recovery(intent, position, orders, now):
-                self.kill("missing protection; recovery", now)
-                self.reduce(intent.symbol, now)
+                acted = True
+                if not attach_protection(self, intent, position, now):
+                    self.kill("missing protection; recovery", now)
+                    self.reduce(intent.symbol, now)
             elif overdue(intent, now):
+                acted = True
                 self.reduce(intent.symbol, now, "session")
         for position in positions:
             if position.qty < 0:
+                acted = True
                 self.kill("unintended short exposure", now)
                 self.reduce(position.symbol, now)
-        # Reconcile again after protective work; do not treat a submitted exit as flat.
-        self.refresh(now)
+        if acted:
+            # Reconcile again after protective work; do not treat a submitted exit as flat.
+            self.refresh(now)
 
-    def check_loss(self, session: Session, now: datetime) -> None:
-        account = self.broker.account()
+    def poll_interval(self) -> float:
+        """Seconds between supervision ticks: fast only while exposure or orders are live."""
+        live = any(
+            not (settled(i) or (i.kind == "entry" and i.state in TERMINAL and i.filled_qty == 0))
+            for i in self.store.intents()
+        )
+        return EXPOSED_POLL_SECONDS if live else IDLE_POLL_SECONDS
+
+    def check_loss(self, session: Session, now: datetime, account: Account | None = None) -> None:
+        account = account or self.broker.account()
         key = "start_equity:" + session.day.isoformat()
         if not self.store.get(key):
             if account.last_equity <= 0:

@@ -9,8 +9,12 @@ from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 
+from trading_desk.broker.errors import describe_error, is_rate_limited
+from trading_desk.broker.throttle import MAX_BACKOFF_SECONDS
 from trading_desk.contracts.execution import Order
 from trading_desk.execution.service import Executor
+
+MAX_RATE_LIMITED_TICKS = 10  # ~2 minutes of sustained 429s before the supervisor gives up
 
 
 @contextmanager
@@ -49,24 +53,46 @@ def writer_lock(account_id: str, state: Path) -> Iterator[None]:
                 fcntl.flock(stream, fcntl.LOCK_UN)
 
 
+def backoff_seconds(streak: int) -> float:
+    """Pause after consecutive broker rate limits: 2, 4, 8 ... capped at the client maximum."""
+    return min(MAX_BACKOFF_SECONDS, float(2 ** min(streak, 5)))
+
+
 def run(
-    executor: Executor, state: Path, once: bool = False, updates: Callable[[], list[Order]] = list
+    executor: Executor,
+    state: Path,
+    once: bool = False,
+    updates: Callable[[], list[Order]] = list,
+    sleep: Callable[[float], None] = time.sleep,
 ) -> None:
     stop = state / "stop.request"
     stop.unlink(missing_ok=True)
+    limited = 0  # consecutive HTTP 429 ticks
     try:
         while not stop.exists():
             now = datetime.now(UTC)
-            for order in updates():
-                executor.ingest_update(order)
-            if (state / "kill.request").exists():
-                executor.kill("owner kill", now)
-                (state / "kill.request").unlink(missing_ok=True)
-            executor.tick(now)
+            try:
+                for order in updates():
+                    executor.ingest_update(order)
+                if (state / "kill.request").exists():
+                    executor.kill("owner kill", now)
+                    (state / "kill.request").unlink(missing_ok=True)
+                executor.tick(now)
+            except Exception as exc:
+                # A 429 was refused unprocessed and every tick re-reads broker truth, so it
+                # needs a pause, not a kill. Authority stays off until a tick completes.
+                if not is_rate_limited(exc) or limited >= MAX_RATE_LIMITED_TICKS:
+                    raise
+                limited += 1
+                executor.store.set("ready", "0")
+                executor.store.activity("rate_limited", now, describe_error(exc))
+                sleep(backoff_seconds(limited))
+                continue
+            limited = 0
             executor.store.set("heartbeat", now.isoformat())
             if once:
                 return
-            time.sleep(1)
+            sleep(executor.poll_interval())
     finally:
         executor.store.set("ready", "0")
         stop.unlink(missing_ok=True)

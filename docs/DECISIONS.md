@@ -3,6 +3,16 @@
 Accepted design, pending implementation. Sources: [plan](plans/2026-11-02-build-plan.md)
 and [review §7](research/2026-11-02-architecture-soundness.md#7-top-changes-ranked-by-impact).
 
+## 2026-11-04 - Partial fills re-protect; polling is budgeted
+
+Plan section 3 allows "attach compatible protection or flatten" after a partial entry. Flatten alone
+turned every partial fill (AMD) into a forced round trip plus a kill. Chosen: cancel the
+remainder, confirm terminal, then one GTC OCO exit sized to the filled shares (new `protect` intent
+kind); flatten stays the fallback. Rejected: leaving the parent alive (legs only cover the full
+quantity, and the entry window must still end) and replacing the parent qty (extra mutation, no
+protection gain). Polling: a 150 req/min client budget with GET-only 429 retry, adaptive 2 s/5 s
+cadence and no polling of settled intents; a 429 pauses the supervisor, never kills. See GOTCHAS.
+
 ## 2026-11-02 — Starting policy (owner-confirmed)
 
 Source: [policy-defaults review](research/2026-11-02-policy-defaults-review.md). This ADR

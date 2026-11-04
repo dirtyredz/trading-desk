@@ -105,12 +105,20 @@ def test_partial_fill_deadline_and_cancel_confirmation(rig: Rig, cancel_ack: boo
     rig.restart()
     rig.executor.tick(NOW + timedelta(seconds=5))
     assert intent.client_id in rig.broker.canceled
-    assert len(rig.broker.submitted) == (2 if cancel_ack else 1)
     if cancel_ack:
+        # Filled shares are re-protected with an OCO sized to the fill, not flattened.
+        assert len(rig.broker.submitted) == 2
+        assert rig.broker.submitted[-1].kind == "protect"
         assert rig.broker.submitted[-1].qty == 3
         assert rig.broker.submitted[-1].side == "sell"
-    with pytest.raises(ValueError, match="reconciliation"):
-        rig.executor.reset_kill(NOW + timedelta(seconds=5))
+        assert not rig.store.get("kill")
+    else:
+        # Cancellation unacknowledged: bounded wait inside the grace, then kill and flatten.
+        assert len(rig.broker.submitted) == 1 and not rig.store.get("kill")
+        rig.executor.tick(NOW + timedelta(seconds=45))
+        assert rig.store.get("kill")
+        with pytest.raises(ValueError, match="reconciliation"):
+            rig.executor.reset_kill(NOW + timedelta(seconds=45))
 
 
 def test_full_fill_missing_legs_recovers(rig: Rig) -> None:

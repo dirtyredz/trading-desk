@@ -53,7 +53,7 @@ class Intent(Record):
     intent_id: str
     client_id: str
     symbol: str
-    kind: Literal["entry", "exit"] = "entry"
+    kind: Literal["entry", "exit", "protect"] = "entry"  # protect = OCO exit for a partial fill
     side: Literal["buy", "sell"] = "buy"
     qty: int = Field(gt=0)
     limit: Decimal = Field(gt=0)

@@ -7,9 +7,16 @@ from zoneinfo import ZoneInfo
 from trading_desk.accounting.fills import record_fill
 from trading_desk.broker.base import Broker
 from trading_desk.config.settings import Settings
-from trading_desk.contracts.execution import TERMINAL, Intent, Order, Position
-from trading_desk.execution.protection import requires_recovery
+from trading_desk.contracts.execution import TERMINAL, Account, Intent, Order, Position
+from trading_desk.execution.protection import requires_recovery, self_healing
 from trading_desk.storage.execution_store import ExecutionStore
+
+
+def settled(intent: Intent) -> bool:
+    """Terminal intent whose fills were recorded when it went terminal; nothing left to poll."""
+    return intent.state in TERMINAL and (
+        intent.kind != "entry" or intent.closed_at is not None or intent.filled_qty == 0
+    )
 
 
 def flatten_orders(orders: list[Order]) -> list[Order]:
@@ -21,15 +28,21 @@ def flatten_orders(orders: list[Order]) -> list[Order]:
 
 
 def reconcile(
-    store: ExecutionStore, broker: Broker, settings: Settings, now: datetime
+    store: ExecutionStore,
+    broker: Broker,
+    settings: Settings,
+    now: datetime,
+    account: Account | None = None,
 ) -> tuple[list[Position], list[Order], list[str]]:
     store.set("ready", "0")
-    settings.verify_account(broker.account().account_id)
+    settings.verify_account((account or broker.account()).account_id)
     orders = broker.orders()
     intents = store.intents()
     by_client = {o.client_id: o for o in orders}
     problems: list[str] = []
     for intent in intents:
+        if settled(intent):
+            continue  # terminal and fully accounted: no per-poll request
         # Fetch known parents even after they have disappeared from the open-order list.
         order = broker.lookup(intent.client_id)
         if order is not None:
@@ -95,6 +108,7 @@ def reconcile(
                 and intent.closed_at is None
                 and holding
                 and requires_recovery(intent, holding, all_orders, now)
+                and not self_healing(intent, holding, now)
             ):
                 problems.append("protection recovery: " + intent.symbol)
         day = now.astimezone(ZoneInfo("America/New_York")).date()

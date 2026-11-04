@@ -25,7 +25,28 @@ Reconfirm entitlements and broker rules when implementing connectivity.
 - **Partial-fill protection:** Bracket legs activate after full parent fill. Persist the
   five-second deadline; cancel, await terminal state and reconcile before protection/flatten.
   Restart logic does not remove an outage-time gap. Both bracket exits can fill in extremes.
+  Resolution of the partial itself: see the AMD entry below.
 - **Bracket legs rest as `held` (2026-11-04 AMGN incident):** a filled bracket's stop leg has status `held`, take-profit `new`. Protection checks must accept `held`/`pending_new` as live or the desk kills a healthy position and `reduce()` cancels its stop. Cancelling one OCO leg cancels its sibling, so the next cancel is refused (APIError): `reduce()` tolerates refused cancels (activity `cancel_refused`) and re-reads the book before submitting the exit. CLI failures now print `Type: HTTP status broker-message` (redacted, 200 chars) via `broker/errors.py`.
+- **Partial entry fills stay protected (2026-11-04 AMD incident):** AMD filled only partly; the 5 s
+  protection deadline fired, `reduce()` cancelled the parent (which cancels its legs at Alpaca,
+  all `canceled` within the same millisecond) and sold the filled shares at market, killing the desk.
+  Bracket legs are sized for the full parent so they never protect a partial. Now
+  `execution/partial.py` cancels the remainder, waits for terminal state, and submits one
+  `protect` OCO (GTC take-profit + stop at the entry's levels) sized to the filled quantity.
+  Fallback to kill and flatten when: the OCO is rejected/ambiguous, the cancel is not
+  acknowledged within 30 s of the deadline, the fill is fractional, or the position changed.
+  Reconciliation tolerates the unprotected partial only inside that 30 s grace.
+- **429 and polling cost (2026-11-04 AMD incident):** the supervision loop ran a tick every 1 s,
+  each tick doing two full reconciles that looked up every historical intent (two GETs each):
+  ~24 requests/tick at four stored intents, exhausting 200/min in about a minute and crashing the
+  loop. Now: settled intents (terminal and closed/unfilled) are never polled; the nested order
+  read is one GET once the broker ID is known; the calendar is read once per day; one account read
+  per refresh; a tick reconciles twice only after it acted. Cadence is 2 s while exposure or
+  working orders exist, 5 s idle (`Executor.poll_interval`). `broker/throttle.py` caps each REST
+  client at 150 requests/minute, retries GETs (never POST/DELETE) up to 3 times on 429 honoring
+  `Retry-After`/`X-RateLimit-Reset` (cap 20 s), and the supervisor pauses 2-32 s and continues on a
+  surfaced 429 (activity `rate_limited`, `ready` 0), giving up after 10 consecutive. A 429 never
+  kills: it is refused unprocessed and each tick re-reads broker truth.
 - **Clock and reconnect traps:** Store aware UTC; derive sessions in New York. Use actual
   half-day closes, REST backfill and dedupe; neither receipt time nor a later article revision
   may rewrite the original observable timeline.

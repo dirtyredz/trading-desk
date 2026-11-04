@@ -1,5 +1,7 @@
 """Official SDK boundary. Explicit paper endpoint and identity on every order."""
 
+import time
+from collections.abc import Callable
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Any, Literal, cast
@@ -30,6 +32,7 @@ from alpaca.trading.requests import (
 )
 
 from trading_desk.broker.base import SubmissionExpired
+from trading_desk.broker.throttle import GET_RETRIES, RequestBudget, retry_delay
 from trading_desk.broker.updates import Updates
 from trading_desk.config.secrets import Credentials
 from trading_desk.config.settings import Settings
@@ -39,10 +42,27 @@ from trading_desk.contracts.execution import Account, Intent, Order, Position, S
 
 
 class BoundedSession(requests.Session):
+    """Bounded timeouts, a request budget, and 429 backoff. Only GETs are ever retried."""
+
+    def __init__(
+        self,
+        budget: RequestBudget | None = None,
+        sleep: Callable[[float], None] = time.sleep,
+    ):
+        super().__init__()
+        self.budget, self.sleep = budget or RequestBudget(), sleep
+
     def request(self, method: str, url: str, **kwargs: Any) -> requests.Response:  # type: ignore[override]
         kwargs["timeout"] = (5, 15)
         kwargs["allow_redirects"] = False
-        return super().request(method, url, **kwargs)
+        retries = GET_RETRIES if method.upper() == "GET" else 0  # POST/DELETE: no repeats
+        for attempt in range(retries + 1):
+            self.budget.acquire()
+            response = super().request(method, url, **kwargs)
+            if response.status_code != 429 or attempt == retries:
+                return response
+            self.sleep(retry_delay(response.headers, attempt))
+        raise AssertionError("unreachable")  # pragma: no cover
 
 
 def bounded(client: RESTClient) -> None:
@@ -75,6 +95,22 @@ def translate(order: SDKOrder) -> Order:
     )
 
 
+def oco_request(intent: Intent) -> LimitOrderRequest:
+    """GTC take-profit/stop exit for shares already held; sized to the filled quantity."""
+    return LimitOrderRequest(
+        symbol=intent.symbol,
+        qty=intent.qty,
+        side=OrderSide.SELL,
+        time_in_force=TimeInForce.GTC,
+        client_order_id=intent.client_id,
+        limit_price=float(intent.target),
+        order_class=OrderClass.OCO,
+        extended_hours=False,
+        take_profit=TakeProfitRequest(limit_price=float(intent.target)),
+        stop_loss=StopLossRequest(stop_price=float(intent.stop)),
+    )
+
+
 class Alpaca:
     def __init__(self, settings: Settings, credentials: Credentials):
         if not settings.expected_account_id:
@@ -85,6 +121,7 @@ class Alpaca:
         self.data = StockHistoricalDataClient(key, secret)
         self.news = NewsClient(key, secret)
         self.updates = Updates(key, secret)
+        self._order_ids: dict[str, str] = {}
         for client in (self.trading, self.data, self.news):
             bounded(client)
 
@@ -129,17 +166,22 @@ class Alpaca:
         return [translate(o) for o in result]
 
     def lookup(self, client_id: str) -> Order | None:
+        # The nested by-ID read is the only one that includes protective legs. Remember the
+        # broker ID after the first resolution so later polls cost one request, not two.
+        known = self._order_ids.get(client_id)
         try:
-            order = cast(SDKOrder, self.trading.get_order_by_client_id(client_id))
-            # Client-ID lookup alone need not include protective legs.
+            if known is None:
+                known = str(cast(SDKOrder, self.trading.get_order_by_client_id(client_id)).id)
+                self._order_ids[client_id] = known
             return translate(
                 cast(
                     SDKOrder,
-                    self.trading.get_order_by_id(order.id, GetOrderByIdRequest(nested=True)),
+                    self.trading.get_order_by_id(known, GetOrderByIdRequest(nested=True)),
                 )
             )
         except APIError as exc:
             if exc.status_code == 404:
+                self._order_ids.pop(client_id, None)
                 return None
             raise
 
@@ -169,6 +211,8 @@ class Alpaca:
             if intent.submit_before is None or datetime.now(UTC) >= intent.submit_before:
                 raise SubmissionExpired("entry validation expired before POST")
             return translate(cast(SDKOrder, self.trading.submit_order(request)))
+        if intent.kind == "protect":
+            return translate(cast(SDKOrder, self.trading.submit_order(oco_request(intent))))
         return translate(
             cast(
                 SDKOrder,

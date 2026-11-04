@@ -21,3 +21,8 @@ def describe_error(exc: Exception) -> str:
         detail = f"{detail} {message[:LIMIT]}".strip()
     name = type(exc).__name__
     return f"{name}: {detail}" if detail else name
+
+
+def is_rate_limited(exc: BaseException) -> bool:
+    """Alpaca HTTP 429: the request was refused unprocessed; state is unchanged by it."""
+    return getattr(exc, "status_code", None) == 429

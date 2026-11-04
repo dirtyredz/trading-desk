@@ -73,6 +73,26 @@ class FakeBroker:
             status="rejected" if self.reject else "new",
             updated_at=self.now,
         )
+        if intent.kind == "protect" and not self.reject:
+            order = order.model_copy(
+                update={
+                    "limit_price": intent.target,
+                    "legs": (
+                        Order(
+                            correlation_id="oco-stop",
+                            order_id=intent.client_id + "stop",
+                            client_id=intent.client_id + "stop",
+                            symbol=intent.symbol,
+                            side="sell",
+                            qty=D(intent.qty),
+                            status="held",
+                            order_type="stop",
+                            stop_price=intent.stop,
+                            updated_at=self.now,
+                        ),
+                    ),
+                }
+            )
         if self.accept:
             self.book[intent.client_id] = order
         if self.timeout:
@@ -84,8 +104,12 @@ class FakeBroker:
         if not self.cancel_ack:
             return
         for key, order in list(self.book.items()):
+            # Cancelling a parent cancels its legs at Alpaca (AMD incident); a leg cancel hits
+            # only that leg here.
             legs = tuple(
-                leg.model_copy(update={"status": "canceled"}) if leg.order_id == order_id else leg
+                leg.model_copy(update={"status": "canceled"})
+                if order_id in {leg.order_id, order.order_id}
+                else leg
                 for leg in order.legs
             )
             self.book[key] = order.model_copy(
