@@ -25,6 +25,7 @@ Reconfirm entitlements and broker rules when implementing connectivity.
 - **Partial-fill protection:** Bracket legs activate after full parent fill. Persist the
   five-second deadline; cancel, await terminal state and reconcile before protection/flatten.
   Restart logic does not remove an outage-time gap. Both bracket exits can fill in extremes.
+- **Bracket legs rest as `held` (2026-11-04 AMGN incident):** a filled bracket's stop leg has status `held`, take-profit `new`. Protection checks must accept `held`/`pending_new` as live or the desk kills a healthy position and `reduce()` cancels its stop. Cancelling one OCO leg cancels its sibling, so the next cancel is refused (APIError): `reduce()` tolerates refused cancels (activity `cancel_refused`) and re-reads the book before submitting the exit. CLI failures now print `Type: HTTP status broker-message` (redacted, 200 chars) via `broker/errors.py`.
 - **Clock and reconnect traps:** Store aware UTC; derive sessions in New York. Use actual
   half-day closes, REST backfill and dedupe; neither receipt time nor a later article revision
   may rewrite the original observable timeline.

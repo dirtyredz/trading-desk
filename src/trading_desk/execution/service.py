@@ -8,6 +8,7 @@ from zoneinfo import ZoneInfo
 
 from trading_desk.accounting.fills import record_fill, total_cost
 from trading_desk.broker.base import Broker, SubmissionExpired
+from trading_desk.broker.errors import describe_error
 from trading_desk.config.settings import Settings
 from trading_desk.contracts.decisions import Proposal
 from trading_desk.contracts.events import require_aware
@@ -214,7 +215,13 @@ class Executor:
         # Cancel parents AND exits, then wait for explicit terminal confirmation.
         working = [o for o in orders if o.symbol == symbol and o.status not in TERMINAL]
         for order in working:
-            self.broker.cancel(order.order_id)
+            try:
+                self.broker.cancel(order.order_id)
+            except Exception as exc:
+                # Cancelling one bracket leg cancels its OCO sibling, so the next cancel can be
+                # refused. Never abort before the exit: re-read the book and decide from that.
+                detail = f"{order.order_id}: {describe_error(exc)}"
+                self.store.activity("cancel_refused", now, detail)
         if working:
             positions, orders, _ = self.refresh(now)
             if any(o.symbol == symbol and o.status not in TERMINAL for o in orders):

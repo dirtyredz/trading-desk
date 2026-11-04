@@ -9,6 +9,7 @@ from typing import Literal, cast
 from trading_desk.app import assemble
 from trading_desk.broker.alpaca import translate
 from trading_desk.broker.discovery import require_configured_id
+from trading_desk.broker.errors import describe_error
 from trading_desk.config.secrets import credentials
 from trading_desk.config.settings import load_settings
 from trading_desk.contracts.decisions import Proposal
@@ -126,7 +127,7 @@ def main() -> int:
         print(f"FAILED: {exc}")
         return 1
     except Exception as exc:
-        print(f"FAILED: broker/storage operation ({type(exc).__name__}); entries remain blocked")
+        print(f"FAILED: broker/storage operation ({describe_error(exc)}); entries remain blocked")
         return 2
 
 

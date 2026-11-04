@@ -4,6 +4,10 @@ from datetime import datetime
 
 from trading_desk.contracts.execution import TERMINAL, Intent, Order, Position
 
+# Alpaca bracket stop legs rest as "held" until the take-profit sibling can no longer fill;
+# a held leg is live protection, not missing protection.
+LIVE_LEG_STATUSES = {"new", "accepted", "partially_filled", "held", "pending_new"}
+
 
 def protected(position: Position, orders: list[Order], intent: Intent) -> bool:
     legs = [
@@ -11,7 +15,7 @@ def protected(position: Position, orders: list[Order], intent: Intent) -> bool:
         for o in orders
         if o.symbol == position.symbol
         and o.side == "sell"
-        and o.status in {"new", "accepted", "partially_filled"}
+        and o.status in LIVE_LEG_STATUSES
         and o.qty - o.filled_qty == position.qty
     ]
     return any(
