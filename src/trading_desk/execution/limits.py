@@ -43,12 +43,7 @@ def entry_reasons(
         reasons.append("ineligible event")
     if p.expires_at <= now:
         reasons.append("expired proposal")
-    if (
-        quote.symbol != p.symbol
-        or quote.bid > quote.ask
-        or not timedelta(0) <= now - quote.at <= timedelta(seconds=s.quote_seconds)
-    ):
-        reasons.append("stale or invalid IEX quote")
+    reasons.extend(quote_reasons(s, p.symbol, quote, now))
     if not session or not session.opens <= now < session.closes - timedelta(minutes=45):
         reasons.append("outside entry window")
     local = now.astimezone(ZoneInfo("America/New_York"))
@@ -78,6 +73,27 @@ def entry_reasons(
         for i in intents
     ):
         reasons.append("cooldown")
+    return reasons
+
+
+def quote_reasons(s: Settings, symbol: str, quote: Quote, now: datetime) -> list[str]:
+    """Quote denials that name the failed check and its numbers (no secrets)."""
+    reasons: list[str] = []
+    if quote.symbol != symbol:
+        reasons.append(f"invalid IEX quote: symbol {quote.symbol} does not match {symbol}")
+    if quote.bid > quote.ask:
+        reasons.append(f"invalid IEX quote: crossed bid {quote.bid} > ask {quote.ask}")
+    age = (now - quote.at).total_seconds()
+    if age < -s.clock_skew_seconds:
+        reasons.append(
+            f"invalid IEX quote: {symbol} timestamp is {-age:.2f}s in the future, beyond "
+            f"{s.clock_skew_seconds}s clock-skew tolerance (bid {quote.bid} ask {quote.ask})"
+        )
+    elif age > s.quote_seconds:
+        reasons.append(
+            f"stale IEX quote: {symbol} age {age:.2f}s exceeds {s.quote_seconds}s "
+            f"(bid {quote.bid} ask {quote.ask})"
+        )
     return reasons
 
 

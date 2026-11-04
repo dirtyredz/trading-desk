@@ -69,5 +69,10 @@ Reconfirm entitlements and broker rules when implementing connectivity.
 - **Entitlements:** REST IEX/news reads are checked by the owner script. News stream
   inclusion and symbol-count rules remain unverified until keys exist. All orders use
   whole shares; fractional bracket support is not assumed or exercised.
+- **Clock skew vs broker timestamps:** quote freshness compares broker `quote.at` with
+  this PC's clock. A PC running behind (seen ~0.75 s) makes a fresh quote look future-dated.
+  `clock_skew_seconds` (default 2, max 5) tolerates that; stale age is still capped by
+  `quote_seconds`. Denials name the failed check and numbers. Check with `w32tm /stripchart`.
+  Thin IEX symbols can also be genuinely several seconds old.
 
 _Living doc — refresh with /project-docs when it drifts._

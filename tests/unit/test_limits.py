@@ -7,7 +7,13 @@ from pydantic import ValidationError
 from tests.unit.fakes import NOW, D, Rig
 from trading_desk.config.settings import Settings
 from trading_desk.contracts.execution import Intent, Position
-from trading_desk.execution.limits import capacity, entry_reasons, may_exit, submission_deadline
+from trading_desk.execution.limits import (
+    capacity,
+    entry_reasons,
+    may_exit,
+    quote_reasons,
+    submission_deadline,
+)
 from trading_desk.execution.sizing import size
 
 
@@ -74,10 +80,10 @@ def test_settings_reject_unsafe(field: str, value: object) -> None:
         ("event", "eligible primary numeric news required"),
         ("early_news", "ineligible event"),
         ("expired", "expired proposal"),
-        ("stale_quote", "stale or invalid IEX quote"),
-        ("future_quote", "stale or invalid IEX quote"),
-        ("quote_symbol", "stale or invalid IEX quote"),
-        ("crossed", "stale or invalid IEX quote"),
+        ("stale_quote", "stale IEX quote: AAA age 11.00s exceeds 10s"),
+        ("future_quote", "AAA timestamp is 3.00s in the future, beyond 2s clock-skew"),
+        ("quote_symbol", "symbol BBB does not match AAA"),
+        ("crossed", "crossed bid 101 > ask"),
         ("no_session", "outside entry window"),
         ("cutoff", "outside entry window"),
         ("fomc", "FOMC no-entry window"),
@@ -108,7 +114,7 @@ def test_each_entry_limit(rig: Rig, case: str, reason: str) -> None:
     if case == "stale_quote":
         quote = quote.model_copy(update={"at": now - timedelta(seconds=11)})
     if case == "future_quote":
-        quote = quote.model_copy(update={"at": now + timedelta(seconds=1)})
+        quote = quote.model_copy(update={"at": now + timedelta(seconds=3)})
     if case == "quote_symbol":
         quote = quote.model_copy(update={"symbol": "BBB"})
     if case == "crossed":
@@ -150,7 +156,23 @@ def test_each_entry_limit(rig: Rig, case: str, reason: str) -> None:
         case != "ready",
         False,
     )
-    assert reason in reasons
+    assert any(reason in r for r in reasons), reasons
+
+
+def test_quote_slightly_in_future_is_accepted(rig: Rig) -> None:
+    quote = rig.broker.quote("AAA").model_copy(update={"at": NOW + timedelta(milliseconds=500)})
+    assert quote_reasons(rig.settings, "AAA", quote, NOW) == []
+
+
+@pytest.mark.parametrize("seconds", [-2, 10])
+def test_quote_skew_and_age_boundaries_accepted(rig: Rig, seconds: int) -> None:
+    quote = rig.broker.quote("AAA").model_copy(update={"at": NOW - timedelta(seconds=seconds)})
+    assert quote_reasons(rig.settings, "AAA", quote, NOW) == []
+
+
+def test_clock_skew_setting_is_bounded() -> None:
+    with pytest.raises(ValidationError):
+        Settings.model_validate({"clock_skew_seconds": 6})
 
 
 @pytest.mark.parametrize("reason", ["protective", "take_profit", "session", "emergency"])
