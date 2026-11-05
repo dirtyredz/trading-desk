@@ -8,7 +8,7 @@
 .PARAMETER DryRun
   Validate local prerequisites and describe the command; no broker access.
 .PARAMETER EnvFile
-  Optional file of 1Password references for op run; expected item: Trading/Alpaca Paper.
+  Optional file of NAME=op://... 1Password references, resolved by the vault broker (no prompt); expected item: Trading/Alpaca Paper.
 .PARAMETER Submit
   Paper connectivity only: opt in to a diagnostic order and foreground supervision.
 .PARAMETER NewsId
@@ -36,6 +36,7 @@ param(
 Set-StrictMode -Version 2.0
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'owner-run.ps1')
+. (Join-Path $PSScriptRoot 'vault-launcher.ps1')
 Initialize-OwnerRun 'Start-Desk'
 try {
   $uv = Find-Tool 'uv'
@@ -45,17 +46,16 @@ try {
   foreach ($secret in @($env:ALPACA_API_KEY, $env:ALPACA_SECRET_KEY)) {
     if ($secret) { Add-LogSecret $secret }
   }
-  $op = $null
+  $launcher = $null
   if ($EnvFile) {
     if (-not (Test-Path -LiteralPath $EnvFile -PathType Leaf)) {
       Complete-OwnerRun 1 '1Password reference env-file does not exist.'
     }
     $EnvFile = (Resolve-Path -LiteralPath $EnvFile).Path
-    $op = Find-Tool 'op'
-    if (-not $op) { Complete-OwnerRun 1 '1Password CLI op was not found on PATH.' }
+    try { $launcher = Get-VaultExecLauncher $EnvFile } catch { Complete-OwnerRun 1 "vault broker launcher unavailable: $($_.Exception.Message)" }
   } elseif ($needsKeys -and (-not $env:ALPACA_API_KEY -or -not $env:ALPACA_SECRET_KEY -or
        $env:ALPACA_API_KEY.StartsWith('op://') -or $env:ALPACA_SECRET_KEY.StartsWith('op://'))) {
-    Complete-OwnerRun 1 'prerequisite missing (Alpaca paper keys); use op run or -EnvFile with Trading/Alpaca Paper references.'
+    Complete-OwnerRun 1 'prerequisite missing (Alpaca paper keys); pass -EnvFile with Trading/Alpaca Paper references (resolved by the vault broker).'
   }
   $child = @('run','--locked','--offline','python','-m','trading_desk.cli',$command,'--root',$script:RepoRoot)
   if ($Once) { $child += '--once' }
@@ -72,11 +72,15 @@ try {
     Write-Log "DRY RUN: would execute paper-only $command from $script:RepoRoot; no broker calls."
   } else {
     if ($EnvFile) {
-      $code = Invoke-Native $op (@('run','--env-file',$EnvFile,'--',$uv)+$child) $script:RepoRoot
+      $code = Invoke-Native $launcher.Exe ($launcher.Args+@($uv)+$child) $script:RepoRoot
     } else {
       $code = Invoke-Native $uv $child $script:RepoRoot
     }
-    if ($code -ne 0) { Complete-OwnerRun 2 "Paper desk command failed (exit $code)." }
+    if ($code -ne 0) {
+      $vaultCode = if ($EnvFile) { Get-VaultExecFailureCode } else { $null }
+      if ($vaultCode) { Complete-OwnerRun 1 "Vault broker error $vaultCode (POLICY_DENIED: the agent service account does not cover the Trading vault yet; BROKER_UNAVAILABLE/CREDENTIAL_*: broker not provisioned)." }
+      Complete-OwnerRun 2 "Paper desk command failed (exit $code)."
+    }
   }
   Complete-OwnerRun 0
 } catch {

@@ -60,8 +60,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/owner/Install-DeskTa
 ```
 
 This registers `TradingDesk-Paper` for the current user, with bounded restart attempts;
-it does not start the task. Unattended 1Password authentication must already work for that
-user without interactive Windows Hello. Do not promise outage-resistant close on a PC.
+it does not start the task. The vault broker (service account) resolves the references
+without a prompt for that user; if it is not provisioned the task fails with a `vault-exec` error code. Do not promise outage-resistant close on a PC.
 
 ## Required owner acceptance
 

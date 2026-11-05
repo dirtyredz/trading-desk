@@ -45,7 +45,9 @@ Track work through [Docket](docs/BACKLOG.md); preserve the existing pre-push gat
    Review the 120 candidate symbols, price caps and FOMC dates before operation.
 2. In 1Password, create item **Alpaca Paper** in vault **Trading**, with fields
    **api-key** and **secret-key** containing the paper keys. The agent does not
-   access 1Password or create the account. Install/authenticate `op` as the owner.
+   access 1Password directly or create the account. The `-EnvFile` references are resolved
+   by the 1Password vault broker (`vault-exec.mjs` in onepassword-vault-mcp, service account, no prompt, no `op`);
+   the Trading vault must be in the service account's scope (otherwise the run fails with `POLICY_DENIED`).
 3. Copy `config/paper.env.example` to ignored `.env`; it contains only `op://`
    references. Adjust the vault reference if necessary. Run from this worktree:
 

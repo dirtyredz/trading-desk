@@ -64,6 +64,8 @@ Reconfirm entitlements and broker rules when implementing connectivity.
   and `secret-key`. `config/paper.env.example` contains references; copy to ignored
   `.env` and use `Test-PaperBroker.ps1 -EnvFile .env`. No credential fallback exists.
   Missing keys fail even DryRun; neither the agent nor DryRun reads 1Password.
+  `-EnvFile` references go through `scripts/owner/vault-launcher.ps1` (vault-exec / vault broker, no `op`, no prompt);
+  a vault-exec failure ends the run `FAILED (exit 1)` naming the code (`POLICY_DENIED` = Trading vault not in the service-account scope).
 - **Account:** fill in `expected_account_id` with the paper UUID. Live mode and alternate
   endpoints fail validation. State binds to that UUID; use a fresh directory for another
   account. Set the paper balance to $25,000 before initial acceptance.

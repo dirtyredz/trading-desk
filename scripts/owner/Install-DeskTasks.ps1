@@ -2,8 +2,8 @@
 .SYNOPSIS
   Register an owner opt-in logon task for foreground paper supervision.
 .DESCRIPTION
-  Uses the current Windows user. 1Password must support unattended op run for that
-  user; interactive Windows Hello is not a service credential. Does not start the task.
+  Uses the current Windows user. The 1Password vault broker (vault-exec, service account) resolves the references
+  without a prompt, so the task needs no interactive Windows Hello. Does not start the task.
 .PARAMETER DryRun
   Describe registration without changing Task Scheduler.
 .PARAMETER EnvFile
