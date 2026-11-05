@@ -99,7 +99,7 @@ Reconfirm entitlements and broker rules when implementing connectivity.
   `quote_seconds`. Denials name the failed check and numbers. Check with `w32tm /stripchart`.
   Thin IEX symbols can also be genuinely several seconds old.
 - A paper-check retry of the same news ID after a denied entry must not collide: the refetched
-  Event differs from the stored one only in `received_at` (fetch time). The CLI uses
+  Event differs from the stored one only in `received_at` (fetch time). `runtime/paper_check.py` uses
   `EventStore.admit`, which reuses the stored original (first receipt wins for the 15-minute /
   24-hour eligibility); any other difference still raises "event ID collision". `put` stays strict.
   A pre-submission entry denial saves no intent and records no `entry_attempt`, so it consumes no
