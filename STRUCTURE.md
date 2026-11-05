@@ -35,10 +35,10 @@ Enforced homes (Phase 1+ homes reserve placement, not delivered features):
 - `src/trading_desk/config/` — validated settings and 1Password access.
 - `src/trading_desk/contracts/` — versioned event, decision, execution, research and experiment schemas.
 - `src/trading_desk/storage/` — SQLite lifecycle, event/execution stores and SQL migrations.
-- `src/trading_desk/broker/` — Alpaca SDK translation boundary.
-- `src/trading_desk/execution/` — limits, sizing, order state, protection, reconciliation and session exits.
+- `src/trading_desk/broker/` — Alpaca SDK translation boundary: `base.py` Broker/Diagnostics protocols, `alpaca.py` adapter, `translate.py` SDK order mapping, `updates.py` order-update stream, `throttle.py` request budget and 429 backoff, `errors.py` redacted error text, `discovery.py` account lookup.
+- `src/trading_desk/execution/` — limits, sizing, order state, protection, reconciliation and session exits; `service.py` Executor (lock/refresh holder, entry, tick), `partial.py` partial-fill OCO protection, `exits.py` exit/protect intent builders, `loss.py` daily-loss halt and start-equity bookkeeping.
 - `src/trading_desk/accounting/` — fill ledger, equity and operating expenses.
-- `src/trading_desk/runtime/` — supervision, health, logging and backup.
+- `src/trading_desk/runtime/` — supervision and writer mutex, health, logging, backup, and the owner `paper_check`/`close_all` flows with their protection watch and flat-wait.
 - `src/trading_desk/data/` — feeds, calendars, reconnect/backfill and freshness.
 - `src/trading_desk/strategy/` — deterministic news facts, eligibility and daily-plan validation.
 - `src/trading_desk/watchers/` — levels, market moves and schedules.
@@ -50,10 +50,11 @@ Enforced homes (Phase 1+ homes reserve placement, not delivered features):
 - `src/trading_desk/reporting/` — performance, statistics and report rendering.
 - `src/trading_desk/__init__.py` — behavior-free package initializer.
 - `src/trading_desk/app.py` — dependency assembly and lifecycle only.
-- `src/trading_desk/cli.py` — owner command dispatch only.
+- `src/trading_desk/cli.py` — owner command dispatch only: parse, assemble, dispatch, exit codes.
 - `config/` — nonsecret paper, universe, calendar and frozen epoch inputs.
 - `prompts/` — immutable role/version prompt assets.
-- `scripts/owner/` — owner entry points; owner-run 1.0.0 copied verbatim from `~/.claude/templates/scripts/`.
+- `scripts/owner/` — owner entry points; owner-run 1.0.0 copied verbatim from `~/.claude/templates/scripts/`. Desk wrappers are one `Invoke-DeskCommand` call each (`desk-command.ps1`, tested by `desk-command.test.ps1`).
+- `tools/documentation/` — dependency-free local-link checker and Node tests.
 - `tests/unit/` — fast offline tests grouped by responsibility.
 - `tests/replay/` — recorded-input regression tests.
 - `tests/fixtures/` — synthetic scenarios and private, ignored recorded days.
@@ -69,7 +70,7 @@ Accounting consumes fills; experiments/reporting consume the audited record.
 Policy belongs in its responsibility module, never app/CLI or PowerShell.
 The CLI assembles the executor. Alpaca is accessed only through `broker/`; the read-only
 order-update thread sends data to a bounded queue, and the writer alone persists it.
-`runtime/supervisor.py` owns the account-scoped Windows mutex and foreground loop. `runtime/paper_check.py` holds the paper-check protection watch and close flat-wait.
+`runtime/supervisor.py` owns the account-scoped Windows mutex and foreground loop. `runtime/paper_check.py` holds the paper-check and close flows, the protection watch and the flat-wait.
 `storage/migrations/001_core.sql` ships in the wheel. `tests/unit/fakes.py` models broker
 acceptance, delayed cancellation and fills independently; network calls fail in tests.
 Keep files below about 800 lines. Root files are configuration/documentation only.

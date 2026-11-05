@@ -110,6 +110,36 @@ exit. Removing protection during a reduction conservatively latches a kill until
 owner reset after reconciliation. Stop requests preserve broker protection; kill requests
 persist and cancel working entry parents, while explicit close requests flatten.
 
+Partial entry fills (`execution/partial.py`): when the five-second protection deadline
+passes with part of the parent filled, the executor cancels the unfilled remainder (which
+also cancels the bracket legs), waits for the parent to turn terminal, re-reads the position
+and submits one `protect` intent, an OCO take-profit/stop sized to the filled shares at the
+entry's levels (`execution/exits.py` builds it; `contracts/execution.Intent.kind` is
+`entry`, `exit` or `protect`, and `client_id_for` derives every client order ID). One attempt
+per entry: a rejected or ambiguous OCO, an unacknowledged cancel past the 30-second grace,
+a fractional fill or a changed position falls back to kill and flatten.
+
+Supervision (`runtime/supervisor.py`) ticks until stopped. `run` also accepts an `until`
+predicate checked after each completed tick and a `deadline`; reaching the deadline first
+is a failure. Order-update streams are drained as domain `Order`s (SDK translation stays
+in `broker/`). The daily-loss halt and start-of-session equity bookkeeping live in
+`execution/loss.py`; session dates come from `contracts/events.session_day`.
+
+Owner flows live in `runtime/paper_check.py`, not the CLI. `paper_check` runs the read
+probes (recovery check, clock, calendar, quote, news), and with `--submit` admits the
+attested diagnostic event, enters, then supervises with `ProtectionWatch` as `until` and a
+five-minute deadline: success is filled-and-protected (bracket legs, a `held` stop, or the
+partial-fill OCO) or unfilled-and-flat; a kill or timeout fails and the broker-side
+protection stays in place. `close_all` kills, reduces each position and `await_flat` polls
+the broker for up to 30 seconds until flat. Diagnostic reads beyond the trading interface
+sit behind the `Diagnostics` protocol in `broker/base.py`.
+
+Request budget: `broker/throttle.py` caps each REST client at 150 requests per minute and
+retries GETs (never POST/DELETE) on HTTP 429, honouring `Retry-After`. Loops that poll
+(supervision, `await_flat`) share `RateLimitStreak`: a surfaced 429 pauses 2-32 s with
+exponential backoff (supervision gives up after 10 in a row) and never kills, because a
+429 is refused unprocessed and the next tick re-reads broker truth.
+
 Phase 0 only authorizes explicit owner diagnostics using fetched primary Benzinga news
 and owner numeric/category attestation. There is no automated strategy activation.
 See [runbook](RUNBOOK.md); acceptance still requires the credentialed paper check.
