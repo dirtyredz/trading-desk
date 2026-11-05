@@ -1,14 +1,18 @@
-"""Owner diagnostics that wait on the broker: paper-check protection and close flatness."""
+"""Owner diagnostics that talk to the broker: the paper-check flow and the close (flatten) flow."""
 
 import time
 from collections.abc import Callable
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from typing import Literal
 
-from trading_desk.broker.errors import is_rate_limited
+from trading_desk.broker.base import DeskBroker
+from trading_desk.broker.throttle import RateLimitStreak
+from trading_desk.contracts.decisions import Proposal
 from trading_desk.contracts.execution import TERMINAL
 from trading_desk.execution.protection import protected
 from trading_desk.execution.service import Executor
-from trading_desk.runtime.supervisor import backoff_seconds
+from trading_desk.runtime.supervisor import run
 
 PROTECTION_TIMEOUT_SECONDS = 300
 FLATTEN_TIMEOUT_SECONDS = 30
@@ -68,19 +72,80 @@ def await_flat(
 ) -> bool:
     """Poll until no broker position remains; a market exit fills seconds after it is sent."""
     deadline = clock() + timeout
-    streak = 0
+    streak = RateLimitStreak()
     while True:
         try:
             executor.refresh(datetime.now(UTC))
             if not executor.view[0]:
                 return True
-            streak = 0
+            streak.reset()
             pause = executor.poll_interval()
         except Exception as exc:
-            if not is_rate_limited(exc):
+            pause_after_429 = streak.pause_after(exc)
+            if pause_after_429 is None:
                 raise
-            streak += 1
-            pause = backoff_seconds(streak)
+            pause = pause_after_429
         if clock() + pause > deadline:
             return False
         sleep(pause)
+
+
+def close_all(executor: Executor, broker: DeskBroker) -> None:
+    """Kill, reduce every position, then wait for the broker to confirm flat."""
+    now = datetime.now(UTC)
+    executor.kill("owner flatten", now)
+    for position in broker.positions():
+        executor.reduce(position.symbol, now)
+    if not await_flat(executor):
+        raise ValueError("flatten pending; run start to supervise until confirmed flat")
+
+
+def paper_check(
+    executor: Executor,
+    broker: DeskBroker,
+    state: Path,
+    symbol: str,
+    submit: bool = False,
+    news_id: str | None = None,
+    category: Literal["earnings", "guidance", "analyst"] | None = None,
+    confirm_numeric: bool = False,
+    say: Callable[[str], None] = lambda m: print(m, flush=True),
+) -> None:
+    """Read-only connectivity probes; with `submit`, one attested diagnostic entry watched
+    until its broker-side protection is confirmed (or it ends unfilled and flat)."""
+    now = datetime.now(UTC)
+    _, _, problems = executor.refresh(now)
+    if problems:
+        raise ValueError("paper check requires recovery: " + "; ".join(problems))
+    broker.probe_clock()
+    if not broker.sessions(now.date(), now.date() + timedelta(days=7)):
+        raise ValueError("exchange calendar unavailable")
+    broker.quote(symbol)
+    broker.probe_news(symbol)
+    if submit:
+        if not news_id or not category or not confirm_numeric:
+            raise ValueError("submission requires news ID, category and numeric attestation")
+        event = executor.events.admit(broker.news_event(symbol, news_id, category))
+        now = datetime.now(UTC)
+        entry = executor.enter(
+            Proposal(
+                correlation_id=event.event_id,
+                proposal_id="diagnostic-" + event.event_id + "-" + symbol,
+                event_id=event.event_id,
+                symbol=symbol,
+                expires_at=now + timedelta(minutes=1),
+            ),
+            now,
+        )
+        broker.updates.start()
+        say(f"Submitted {symbol} entry; waiting for protection")
+        watch = ProtectionWatch(executor, entry.intent_id, say)
+        run(
+            executor,
+            state,
+            updates=broker.updates.drain,
+            until=watch,
+            deadline=datetime.now(UTC) + timedelta(seconds=PROTECTION_TIMEOUT_SECONDS),
+        )
+        say(watch.message)
+    say("Paper identity, clock/calendar, IEX quote and news REST reads OK")

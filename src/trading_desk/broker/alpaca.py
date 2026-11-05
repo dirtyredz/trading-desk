@@ -18,7 +18,7 @@ from alpaca.data.models.quotes import QuoteSet
 from alpaca.data.requests import NewsRequest, StockLatestQuoteRequest
 from alpaca.trading.client import TradingClient
 from alpaca.trading.enums import OrderClass, OrderSide, QueryOrderStatus, TimeInForce
-from alpaca.trading.models import Calendar, Clock, TradeAccount
+from alpaca.trading.models import Calendar, TradeAccount
 from alpaca.trading.models import Order as SDKOrder
 from alpaca.trading.models import Position as SDKPosition
 from alpaca.trading.requests import (
@@ -33,6 +33,7 @@ from alpaca.trading.requests import (
 
 from trading_desk.broker.base import SubmissionExpired
 from trading_desk.broker.throttle import GET_RETRIES, RequestBudget, retry_delay
+from trading_desk.broker.translate import translate
 from trading_desk.broker.updates import Updates
 from trading_desk.config.secrets import Credentials
 from trading_desk.config.settings import Settings
@@ -71,28 +72,6 @@ def bounded(client: RESTClient) -> None:
     client._session.close()
     client._session = BoundedSession()
     client._session.trust_env = False
-
-
-def translate(order: SDKOrder) -> Order:
-    if order.side is None or order.type is None:
-        raise ValueError("broker order lacks side/type")
-    qty = Decimal(order.filled_qty or "0")
-    return Order(
-        correlation_id=str(order.id),
-        order_id=str(order.id),
-        client_id=order.client_order_id,
-        symbol=order.symbol or "",
-        side=order.side.value,
-        qty=Decimal(order.qty or "0"),
-        filled_qty=qty,
-        filled_notional=qty * Decimal(order.filled_avg_price or "0"),
-        status=order.status.value,
-        order_type=order.type.value,
-        limit_price=Decimal(order.limit_price) if order.limit_price else None,
-        stop_price=Decimal(order.stop_price) if order.stop_price else None,
-        updated_at=order.updated_at or order.created_at,
-        legs=tuple(translate(leg) for leg in order.legs or []),
-    )
 
 
 def oco_request(intent: Intent) -> LimitOrderRequest:
@@ -265,10 +244,13 @@ class Alpaca:
             ask=Decimal(str(q.ask_price)),
         )
 
-    def clock(self) -> Clock:
-        return cast(Clock, self.trading.get_clock())
+    def probe_clock(self) -> None:
+        self.trading.get_clock()
 
-    def recent_news(self, symbol: str) -> NewsSet:
+    def probe_news(self, symbol: str) -> None:
+        self._recent_news(symbol)
+
+    def _recent_news(self, symbol: str) -> NewsSet:
         return cast(
             NewsSet,
             self.news.get_news(
@@ -281,11 +263,11 @@ class Alpaca:
             ),
         )
 
-    def diagnostic_event(
+    def news_event(
         self, symbol: str, news_id: str, category: Literal["earnings", "guidance", "analyst"]
     ) -> Event:
         news = next(
-            (n for n in self.recent_news(symbol).data["news"] if str(n.id) == news_id), None
+            (n for n in self._recent_news(symbol).data["news"] if str(n.id) == news_id), None
         )
         if news is None or news.source.lower() != "benzinga":
             raise ValueError("selected real primary Benzinga news not found")

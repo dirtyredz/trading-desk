@@ -5,6 +5,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 from trading_desk.broker.alpaca import Alpaca
+from trading_desk.broker.base import DeskBroker
 from trading_desk.config.secrets import credentials
 from trading_desk.config.settings import load_settings
 from trading_desk.execution.service import Executor
@@ -15,7 +16,7 @@ from trading_desk.storage.execution_store import ExecutionStore
 
 
 @contextmanager
-def assemble(root: Path) -> Iterator[tuple[Executor, Alpaca]]:
+def assemble(root: Path) -> Iterator[tuple[Executor, DeskBroker]]:
     secrets = credentials()
     settings = load_settings(root)
     with writer_lock(settings.expected_account_id, root / "state"):

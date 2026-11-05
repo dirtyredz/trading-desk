@@ -1,19 +1,27 @@
 """Sole order authority. A writer lock covers reconciliation through broker I/O."""
 
-import hashlib
 from collections.abc import Callable
 from datetime import UTC, date, datetime, timedelta
 from decimal import ROUND_CEILING, Decimal
-from zoneinfo import ZoneInfo
 
-from trading_desk.accounting.fills import record_fill, total_cost
+from trading_desk.accounting.fills import record_fill
 from trading_desk.broker.base import Broker, SubmissionExpired
 from trading_desk.broker.errors import describe_error
 from trading_desk.config.settings import Settings
 from trading_desk.contracts.decisions import Proposal
-from trading_desk.contracts.events import require_aware
-from trading_desk.contracts.execution import TERMINAL, Account, Intent, Order, Position, Session
+from trading_desk.contracts.events import require_aware, session_day
+from trading_desk.contracts.execution import (
+    TERMINAL,
+    Account,
+    Intent,
+    Order,
+    Position,
+    Session,
+    client_id_for,
+)
+from trading_desk.execution.exits import exit_intent
 from trading_desk.execution.limits import capacity, entry_reasons, may_exit, submission_deadline
+from trading_desk.execution.loss import check_loss, start_equity
 from trading_desk.execution.partial import attach_protection
 from trading_desk.execution.protection import requires_recovery
 from trading_desk.execution.reconciliation import reconcile, settled
@@ -68,10 +76,7 @@ class Executor:
         self.tick(now)
         if self.store.get("ready") != "1":
             raise ValueError("kill reset requires successful reconciliation")
-        if (
-            self.store.get("loss_halt_day")
-            == now.astimezone(ZoneInfo("America/New_York")).date().isoformat()
-        ):
+        if self.store.get("loss_halt_day") == session_day(now).isoformat():
             raise ValueError("daily loss halt cannot reset this session")
         self.store.set("kill", "")
         self.store.activity("owner_reset", now, "explicit reset")
@@ -124,7 +129,7 @@ class Executor:
         positions, _, problems = self.refresh(now)
         account = self.broker.account()
         self.settings.verify_account(account.account_id)
-        day = now.astimezone(ZoneInfo("America/New_York")).date()
+        day = session_day(now)
         sessions = self.broker.sessions(day, day + timedelta(days=10))
         sessions = sorted((s for s in sessions if s.day >= day), key=lambda s: s.day)
         session = next((s for s in sessions if s.day == day), None)
@@ -156,9 +161,6 @@ class Executor:
         risk_settings = self.settings.model_copy(
             update={"equity": min(self.settings.equity, account.equity)}
         )
-        start_equity = Decimal(
-            self.store.get("start_equity:" + day.isoformat(), str(self.settings.equity))
-        )
         available = capacity(
             risk_settings,
             intents,
@@ -166,7 +168,7 @@ class Executor:
             session,
             account.cash,
             account.buying_power,
-            start_equity,
+            start_equity(self.store, day, self.settings.equity),
         )
         tick = Decimal(".01") if quote.ask >= 1 else Decimal(".0001")
         price = quote.ask.quantize(tick, rounding=ROUND_CEILING)
@@ -176,7 +178,7 @@ class Executor:
         intent = Intent(
             correlation_id=proposal.correlation_id,
             intent_id=proposal.proposal_id,
-            client_id="td-" + hashlib.sha256(proposal.proposal_id.encode()).hexdigest()[:40],
+            client_id=client_id_for(proposal.proposal_id),
             symbol=proposal.symbol,
             qty=qty,
             limit=price,
@@ -250,36 +252,19 @@ class Executor:
             self.store.set("kill", "fractional unexpected position requires owner recovery")
             return
         serial = sum(i.kind == "exit" and i.symbol == symbol for i in self.store.intents())
-        identifier = f"exit-{symbol}-{serial}"
-        # Market reductions must remain available when market-data reads fail.
-        reference = max(Decimal(".01"), abs(position.market_value / position.qty))
-        intent = Intent(
-            correlation_id=identifier,
-            intent_id=identifier,
-            client_id="td-" + hashlib.sha256(identifier.encode()).hexdigest()[:40],
-            symbol=symbol,
-            kind="exit",
-            side="sell" if position.qty > 0 else "buy",
-            qty=int(abs(position.qty)),
-            limit=reference,
-            stop=reference,
-            target=reference,
-            created_at=now,
-            session=now.astimezone(ZoneInfo("America/New_York")).date(),
-            cancel_at=now + timedelta(seconds=30),
-            exit_at=now,
-        )
+        intent = exit_intent(position, serial, now)
         self.store.save(intent)
         self.submit_intent(intent)
 
     def tick(self, now: datetime) -> None:
         positions, orders, problems = self.refresh(now)
-        day = now.astimezone(ZoneInfo("America/New_York")).date()
+        day = session_day(now)
         if day not in self._sessions:
             self._sessions = {day: self.broker.sessions(day, day)}  # one calendar read per day
         session = next((s for s in self._sessions[day] if s.day == day), None)
-        if session:
-            self.check_loss(session, now, self._account)
+        if session and self._account is not None:
+            if reason := check_loss(self.store, self.settings, session, self._account):
+                self.kill(reason, now)
         acted = False
         if self.store.get("kill") or problems:
             self.kill(self.store.get("kill") or "reconciliation failed", now)
@@ -322,20 +307,3 @@ class Executor:
             for i in self.store.intents()
         )
         return EXPOSED_POLL_SECONDS if live else IDLE_POLL_SECONDS
-
-    def check_loss(self, session: Session, now: datetime, account: Account | None = None) -> None:
-        account = account or self.broker.account()
-        key = "start_equity:" + session.day.isoformat()
-        if not self.store.get(key):
-            if account.last_equity <= 0:
-                self.kill("missing previous-session equity", now)
-                return
-            self.store.set(key, str(account.last_equity))
-        loss = (
-            Decimal(self.store.get(key))
-            - account.equity
-            + total_cost(self.store, session.opens.astimezone(UTC).isoformat())
-        )
-        if loss >= self.settings.equity * self.settings.loss_cap:
-            self.store.set("loss_halt_day", session.day.isoformat())
-            self.kill("daily net marked-to-market loss halt", now)

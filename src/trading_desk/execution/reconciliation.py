@@ -2,11 +2,11 @@
 
 from datetime import datetime, timedelta
 from decimal import Decimal
-from zoneinfo import ZoneInfo
 
 from trading_desk.accounting.fills import record_fill
 from trading_desk.broker.base import Broker
 from trading_desk.config.settings import Settings
+from trading_desk.contracts.events import session_day
 from trading_desk.contracts.execution import TERMINAL, Account, Intent, Order, Position
 from trading_desk.execution.protection import requires_recovery, self_healing
 from trading_desk.storage.execution_store import ExecutionStore
@@ -111,7 +111,7 @@ def reconcile(
                 and not self_healing(intent, holding, now)
             ):
                 problems.append("protection recovery: " + intent.symbol)
-        day = now.astimezone(ZoneInfo("America/New_York")).date()
+        day = session_day(now)
         parents = [i for i in store.intents() if i.kind == "entry" and i.session == day]
         if len(parents) > settings.max_entries:
             problems.append("abnormal distinct entry parents")

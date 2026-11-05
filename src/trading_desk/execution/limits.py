@@ -2,11 +2,10 @@
 
 from datetime import datetime, time, timedelta
 from decimal import Decimal
-from zoneinfo import ZoneInfo
 
 from trading_desk.config.settings import Settings
 from trading_desk.contracts.decisions import Proposal, Quote
-from trading_desk.contracts.events import Event
+from trading_desk.contracts.events import NEW_YORK, Event, session_day
 from trading_desk.contracts.execution import TERMINAL, Intent, Position, Session
 
 
@@ -46,12 +45,12 @@ def entry_reasons(
     reasons.extend(quote_reasons(s, p.symbol, quote, now))
     if not session or not session.opens <= now < session.closes - timedelta(minutes=45):
         reasons.append("outside entry window")
-    local = now.astimezone(ZoneInfo("America/New_York"))
-    if local.date() in s.fomc_days and (local.hour, local.minute) >= (13, 45):
+    local = now.astimezone(NEW_YORK)
+    if session_day(now) in s.fomc_days and (local.hour, local.minute) >= (13, 45):
         reasons.append("FOMC no-entry window")
     if p.holding == "multi_day" and not calendar_known:
         reasons.append("unknown multi-day calendar")
-    today = [i for i in intents if i.kind == "entry" and i.session == local.date()]
+    today = [i for i in intents if i.kind == "entry" and i.session == session_day(now)]
     if len(today) >= s.max_entries:
         reasons.append("daily entries")
     active = [
@@ -145,5 +144,5 @@ def submission_deadline(s: Settings, p: Proposal, quote: Quote, session: Session
         session.closes - timedelta(minutes=45),
     ]
     if session.day in s.fomc_days:
-        deadlines.append(datetime.combine(session.day, time(13, 45), ZoneInfo("America/New_York")))
+        deadlines.append(datetime.combine(session.day, time(13, 45), NEW_YORK))
     return min(deadlines)

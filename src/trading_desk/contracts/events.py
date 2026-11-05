@@ -1,7 +1,8 @@
 """Versioned, immutable inputs. Provider authority is assigned at the adapter."""
 
-from datetime import datetime
+from datetime import date, datetime
 from typing import Literal
+from zoneinfo import ZoneInfo
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict
 
@@ -30,3 +31,11 @@ class Event(Record):
 def require_aware(value: datetime) -> None:
     if value.tzinfo is None or value.utcoffset() is None:
         raise ValueError("aware timestamp required")
+
+
+NEW_YORK = ZoneInfo("America/New_York")
+
+
+def session_day(now: datetime) -> date:
+    """The New York trading-session date containing an aware instant."""
+    return now.astimezone(NEW_YORK).date()

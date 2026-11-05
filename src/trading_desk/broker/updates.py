@@ -7,6 +7,9 @@ from threading import Event, Thread
 from alpaca.trading.models import TradeUpdate
 from alpaca.trading.stream import TradingStream
 
+from trading_desk.broker.translate import translate
+from trading_desk.contracts.execution import Order
+
 
 class Updates:
     def __init__(self, key: str, secret: str):
@@ -55,13 +58,13 @@ class Updates:
         if not self.started.wait(5):
             raise RuntimeError("broker update thread failed to start")
 
-    def drain(self) -> list[TradeUpdate]:
+    def drain(self) -> list[Order]:
         if self.overflow:
             raise RuntimeError("broker update queue overflow; restart reconciliation required")
-        result = []
+        result: list[Order] = []
         while True:
             try:
-                result.append(self.queue.get_nowait())
+                result.append(translate(self.queue.get_nowait().order))
             except Empty:
                 return result
 

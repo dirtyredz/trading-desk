@@ -5,21 +5,30 @@ the remainder is cancelled. Flattening (the old response) turned every partial f
 forced round trip; an OCO exit sized to the filled quantity keeps the position protected.
 """
 
-import hashlib
 from datetime import datetime
-from typing import TYPE_CHECKING
+from typing import Protocol
 
-from trading_desk.contracts.execution import TERMINAL, Intent, Position
+from trading_desk.broker.base import Broker
+from trading_desk.contracts.execution import TERMINAL, Intent, Order, Position
+from trading_desk.execution.exits import protect_intent
 from trading_desk.execution.protection import PROTECTION_GRACE, partial_entry, protected
-
-if TYPE_CHECKING:
-    from trading_desk.execution.service import Executor
+from trading_desk.storage.execution_store import ExecutionStore
 
 LIVE_STATES = {"prepared", "submitting", "unknown"}
 
 
+class ProtectionHost(Protocol):
+    """The slice of the Executor that partial-fill protection needs (Executor satisfies it)."""
+
+    store: ExecutionStore
+    broker: Broker
+
+    def refresh(self, now: datetime) -> tuple[list[Position], list[Order], list[str]]: ...
+    def submit_intent(self, intent: Intent) -> Intent: ...
+
+
 def attach_protection(
-    executor: "Executor", entry: Intent, position: Position, now: datetime
+    executor: ProtectionHost, entry: Intent, position: Position, now: datetime
 ) -> bool:
     """True when the filled shares are protected or protection is in flight inside the grace.
 
@@ -53,23 +62,7 @@ def attach_protection(
         return protected(held, orders, entry)  # the cancel raced a full fill: legs decide
     if held.qty != int(held.qty):
         return False  # fractional: owner recovery path
-    intent = Intent(
-        correlation_id=protect_id,
-        intent_id=protect_id,
-        client_id="td-" + hashlib.sha256(protect_id.encode()).hexdigest()[:40],
-        symbol=entry.symbol,
-        kind="protect",
-        side="sell",
-        qty=int(held.qty),
-        limit=entry.target,
-        stop=entry.stop,
-        target=entry.target,
-        created_at=now,
-        session=entry.session,
-        cancel_at=entry.exit_at,
-        exit_at=entry.exit_at,
-        holding=entry.holding,
-    )
+    intent = protect_intent(entry, int(held.qty), now)
     store.save(intent)
     store.activity("protect_partial", now, f"{entry.intent_id}: {intent.qty}/{entry.qty}")
     stored = executor.submit_intent(intent)

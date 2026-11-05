@@ -9,8 +9,8 @@ from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 
-from trading_desk.broker.errors import describe_error, is_rate_limited
-from trading_desk.broker.throttle import MAX_BACKOFF_SECONDS
+from trading_desk.broker.errors import describe_error
+from trading_desk.broker.throttle import RateLimitStreak
 from trading_desk.contracts.execution import Order
 from trading_desk.execution.service import Executor
 
@@ -53,11 +53,6 @@ def writer_lock(account_id: str, state: Path) -> Iterator[None]:
                 fcntl.flock(stream, fcntl.LOCK_UN)
 
 
-def backoff_seconds(streak: int) -> float:
-    """Pause after consecutive broker rate limits: 2, 4, 8 ... capped at the client maximum."""
-    return min(MAX_BACKOFF_SECONDS, float(2 ** min(streak, 5)))
-
-
 def run(
     executor: Executor,
     state: Path,
@@ -70,7 +65,7 @@ def run(
     """Supervise until stopped; `until` ends it after a completed tick, `deadline` is FAILED."""
     stop = state / "stop.request"
     stop.unlink(missing_ok=True)
-    limited = 0  # consecutive HTTP 429 ticks
+    streak = RateLimitStreak(MAX_RATE_LIMITED_TICKS)  # consecutive HTTP 429 ticks
     try:
         while not stop.exists():
             now = datetime.now(UTC)
@@ -86,14 +81,14 @@ def run(
             except Exception as exc:
                 # A 429 was refused unprocessed and every tick re-reads broker truth, so it
                 # needs a pause, not a kill. Authority stays off until a tick completes.
-                if not is_rate_limited(exc) or limited >= MAX_RATE_LIMITED_TICKS:
+                pause = streak.pause_after(exc)
+                if pause is None:
                     raise
-                limited += 1
                 executor.store.set("ready", "0")
                 executor.store.activity("rate_limited", now, describe_error(exc))
-                sleep(backoff_seconds(limited))
+                sleep(pause)
                 continue
-            limited = 0
+            streak.reset()
             executor.store.set("heartbeat", now.isoformat())
             if once or (until is not None and until()):
                 return

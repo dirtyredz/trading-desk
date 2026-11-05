@@ -1,5 +1,6 @@
 """Broker-neutral execution snapshots and persisted intent state."""
 
+import hashlib
 from datetime import date
 from decimal import Decimal
 from typing import Literal
@@ -70,3 +71,8 @@ class Intent(Record):
     protection_at: AwareDatetime | None = None
     opened_at: AwareDatetime | None = None
     closed_at: AwareDatetime | None = None
+
+
+def client_id_for(intent_id: str) -> str:
+    """Deterministic broker client order ID: one intent, one ID, across restarts."""
+    return "td-" + hashlib.sha256(intent_id.encode()).hexdigest()[:40]

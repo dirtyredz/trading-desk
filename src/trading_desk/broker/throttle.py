@@ -4,6 +4,8 @@ import time
 from collections import deque
 from collections.abc import Callable, Mapping
 
+from trading_desk.broker.errors import is_rate_limited
+
 # 75% of Alpaca's 200 requests/minute, leaving room for the order stream's REST catch-up and
 # for the owner's own tools on the same key. Applied per REST client.
 REQUESTS_PER_MINUTE = 150
@@ -50,3 +52,25 @@ def retry_delay(headers: Mapping[str, str], attempt: int, now_epoch: float | Non
     if hint is None:
         hint = float(2**attempt)
     return min(MAX_BACKOFF_SECONDS, max(0.5, hint))
+
+
+def backoff_seconds(streak: int) -> float:
+    """Pause after consecutive broker rate limits: 2, 4, 8 ... capped at the client maximum."""
+    return min(MAX_BACKOFF_SECONDS, float(2 ** min(streak, 5)))
+
+
+class RateLimitStreak:
+    """Consecutive-429 counter for loops that poll the broker and must survive a refusal."""
+
+    def __init__(self, max_hits: int | None = None):
+        self.max_hits, self.hits = max_hits, 0
+
+    def pause_after(self, exc: BaseException) -> float | None:
+        """Seconds to pause and retry, or None when the caller must re-raise `exc`."""
+        if not is_rate_limited(exc) or (self.max_hits is not None and self.hits >= self.max_hits):
+            return None
+        self.hits += 1
+        return backoff_seconds(self.hits)
+
+    def reset(self) -> None:
+        self.hits = 0

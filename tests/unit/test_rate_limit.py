@@ -14,11 +14,12 @@ from trading_desk.broker.throttle import (
     GET_RETRIES,
     MAX_BACKOFF_SECONDS,
     RequestBudget,
+    backoff_seconds,
     retry_delay,
 )
 from trading_desk.contracts.execution import Intent
 from trading_desk.execution.service import EXPOSED_POLL_SECONDS, IDLE_POLL_SECONDS
-from trading_desk.runtime.supervisor import MAX_RATE_LIMITED_TICKS, backoff_seconds, run
+from trading_desk.runtime.supervisor import MAX_RATE_LIMITED_TICKS, run
 
 
 class Limited(Exception):
