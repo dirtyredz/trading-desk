@@ -1,15 +1,11 @@
 """Official SDK boundary. Explicit paper endpoint and identity on every order."""
 
-import time
-from collections.abc import Callable
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
-from typing import Any, Literal, cast
+from typing import Literal, cast
 from zoneinfo import ZoneInfo
 
-import requests
 from alpaca.common.exceptions import APIError
-from alpaca.common.rest import RESTClient
 from alpaca.data.enums import DataFeed
 from alpaca.data.historical import StockHistoricalDataClient
 from alpaca.data.historical.news import NewsClient
@@ -32,46 +28,15 @@ from alpaca.trading.requests import (
 )
 
 from trading_desk.broker.base import SubmissionExpired
-from trading_desk.broker.throttle import GET_RETRIES, RequestBudget, retry_delay
+from trading_desk.broker.throttle import RequestBudget
 from trading_desk.broker.translate import translate
+from trading_desk.broker.transport import bounded
 from trading_desk.broker.updates import Updates
 from trading_desk.config.secrets import Credentials
 from trading_desk.config.settings import Settings
 from trading_desk.contracts.decisions import Quote
 from trading_desk.contracts.events import Event
 from trading_desk.contracts.execution import Account, Intent, Order, Position, Session
-
-
-class BoundedSession(requests.Session):
-    """Bounded timeouts, a request budget, and 429 backoff. Only GETs are ever retried."""
-
-    def __init__(
-        self,
-        budget: RequestBudget | None = None,
-        sleep: Callable[[float], None] = time.sleep,
-    ):
-        super().__init__()
-        self.budget, self.sleep = budget or RequestBudget(), sleep
-
-    def request(self, method: str, url: str, **kwargs: Any) -> requests.Response:  # type: ignore[override]
-        kwargs["timeout"] = (5, 15)
-        kwargs["allow_redirects"] = False
-        retries = GET_RETRIES if method.upper() == "GET" else 0  # POST/DELETE: no repeats
-        for attempt in range(retries + 1):
-            self.budget.acquire()
-            response = super().request(method, url, **kwargs)
-            if response.status_code != 429 or attempt == retries:
-                return response
-            self.sleep(retry_delay(response.headers, attempt))
-        raise AssertionError("unreachable")  # pragma: no cover
-
-
-def bounded(client: RESTClient) -> None:
-    # alpaca-py 0.44 has no public timeout/retry-zero constructor option.
-    client._retry = 0
-    client._session.close()
-    client._session = BoundedSession()
-    client._session.trust_env = False
 
 
 def oco_request(intent: Intent) -> LimitOrderRequest:
@@ -91,7 +56,10 @@ def oco_request(intent: Intent) -> LimitOrderRequest:
 
 
 class Alpaca:
-    def __init__(self, settings: Settings, credentials: Credentials):
+    def __init__(
+        self, settings: Settings, credentials: Credentials, budget: RequestBudget | None = None
+    ):
+        """`budget` is the process-wide REST budget; every client here draws on it."""
         if not settings.expected_account_id:
             raise ValueError("expected paper-account ID is required in config/paper.toml")
         self.settings = settings
@@ -101,8 +69,9 @@ class Alpaca:
         self.news = NewsClient(key, secret)
         self.updates = Updates(key, secret)
         self._order_ids: dict[str, str] = {}
+        self.budget = budget or RequestBudget()
         for client in (self.trading, self.data, self.news):
-            bounded(client)
+            bounded(client, self.budget)
 
     def close(self) -> None:
         self.updates.close()

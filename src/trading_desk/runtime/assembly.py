@@ -6,6 +6,7 @@ from pathlib import Path
 
 from trading_desk.broker.alpaca import Alpaca
 from trading_desk.broker.base import DeskBroker
+from trading_desk.broker.throttle import RequestBudget
 from trading_desk.config.secrets import credentials
 from trading_desk.config.settings import load_settings
 from trading_desk.execution.service import Executor
@@ -20,7 +21,8 @@ def assemble(root: Path) -> Iterator[tuple[Executor, DeskBroker]]:
     secrets = credentials()
     settings = load_settings(root)
     with writer_lock(settings.expected_account_id, root / "state"):
-        broker = Alpaca(settings, secrets)
+        # One REST budget per process: trading, news and market-data clients share it.
+        broker = Alpaca(settings, secrets, RequestBudget())
         db = Database(root / "state/desk.sqlite3")
         try:
             store = ExecutionStore(db)

@@ -63,6 +63,26 @@ Reconfirm entitlements and broker rules when implementing connectivity.
   with `sqlite3.complete_statement` and runs each statement inside `BEGIN IMMEDIATE`. Keep
   migrations free of `PRAGMA`/transaction statements. Migration checksums normalize CRLF so a
   Windows checkout does not look "altered"; never edit an applied migration, add a new one.
+- **SDK auto-pagination hides tokens:** `NewsClient.get_news` and the bar/quote getters follow
+  `next_page_token` internally, so a crash would lose the position. `broker/feeds` calls the
+  SDK's single-request `get(path, fields)` built from the official request models instead.
+- **Silent stream reconnects:** alpaca-py's `_run_forever` reconnects without telling the caller.
+  `broker/feeds/stream_thread.SignalHooks` overrides private `_start_ws`, `_dispatch` and `close`
+  (alpaca-py 0.44) to emit connected/disconnected signals; re-test on SDK upgrades. Only the first
+  subscription acknowledgment after a connect counts; later acks are subscription changes.
+- **Queue overflow is data loss:** stream queues are bounded (1024). Overflow is signalled after
+  the surviving items and restarts news recovery up to now; for market data it is a recorded,
+  unrecoverable loss. Never treat a drained queue as complete after an overflow signal.
+- **Unrecoverable revisions:** the provider's history may not expose every intermediate revision,
+  and whether news `start`/`end` filter by creation or update time is unverified (results sort by
+  update time). A revision seen only on a dropped stream may be gone for good; coverage reports
+  must not claim it.
+- **Background backoff:** a refused background start waits 4 s; other fetch errors back off
+  2, 4 ... 60 s. 429 sleeps happen on the backfill thread, never the writer.
+- **Stream symbol limit:** the 30-symbol Basic limit is assumed to apply per symbol across quotes
+  and bars, and the news stream is assumed not to count. Unverified until owner recording.
+- **Single asyncio loop in tests:** `tests/unit/conftest.py` hands out one loopback socketpair, so a
+  test may run only one `asyncio.run`.
 - **Older code on a migrated database:** Phase 0 code still opens a database with 002+ tables
   (it only runs `CREATE TABLE IF NOT EXISTS` for 001), so rolling back the code is safe; the
   newer code refuses a database whose history names a migration it does not ship.

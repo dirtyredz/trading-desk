@@ -5,7 +5,7 @@ from typing import cast
 from alpaca.trading.client import TradingClient
 from alpaca.trading.models import TradeAccount
 
-from trading_desk.broker.alpaca import bounded
+from trading_desk.broker.transport import bounded
 from trading_desk.config.secrets import Credentials
 from trading_desk.config.settings import Settings
 

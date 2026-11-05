@@ -9,11 +9,25 @@
 
 ## Planned capabilities
 
-- Phase 1: watcher ingestion, deterministic eligibility, durable gates, recording and replay.
+- Phase 1 (remaining): numeric eligibility and execution revalidation, durable gates and budgets,
+  watchers with supervisor integration, recording and offline replay.
 - Phase 2: Haiku triage, recall evaluation, isolated SDK worker and audited gateway.
 - Phase 3: bounded evidence gathering, one analyst, veto judge and shadow research chain.
 - Phase 4: independent controls, complete cost accounting, frozen epochs and forward paper activation.
 - Phase 5: local HTML/CSV reports, proposal-only nightly review, backup/restore and operational burn-in.
+
+## Phase 1 delivered so far (offline-tested; no live capture yet)
+
+- Checksummed migration runner that registers Phase 0 databases without rewriting rows.
+- Append-only observation journal, first-receipt news revisions, independent consumer offsets,
+  feed cursors/gaps and fsynced hash-addressed raw payloads.
+- One shared 150/min REST budget across trading, news and market data, with a nonblocking
+  15/min background lane and request/wait/deferral counters.
+- News stream and paginated REST recovery with durable continuations, overlap, generation
+  barrier and readiness; IEX quote/bar stream with 30-symbol selection; historical SIP bars
+  only when strictly older than 15 minutes, labelled enrichment and never executable.
+- Not yet: automatic entries, eligibility, watchers, gates, recording or replay; ingestion is
+  not started by the owner commands.
 
 ## Phase 0 delivered and accepted on paper (2026-11-05)
 

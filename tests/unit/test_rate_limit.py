@@ -9,14 +9,17 @@ import pytest
 import requests
 
 from tests.unit.fakes import NOW, Rig
-from trading_desk.broker.alpaca import BoundedSession, oco_request
+from trading_desk.broker.alpaca import oco_request
 from trading_desk.broker.throttle import (
     GET_RETRIES,
     MAX_BACKOFF_SECONDS,
+    BackgroundLane,
+    BudgetDeferred,
     RequestBudget,
     backoff_seconds,
     retry_delay,
 )
+from trading_desk.broker.transport import BoundedSession
 from trading_desk.contracts.execution import Intent
 from trading_desk.execution.service import EXPOSED_POLL_SECONDS, IDLE_POLL_SECONDS
 from trading_desk.runtime.supervisor import MAX_RATE_LIMITED_TICKS, run
@@ -241,3 +244,72 @@ def test_adapter_lookup_costs_one_request_after_first_resolution() -> None:
         assert trading.get_order_by_id.call_count == 3
     finally:
         broker.close()
+
+
+def test_one_aggregate_budget_spans_every_rest_client() -> None:
+    from tests.unit.test_broker import adapter
+
+    broker = adapter()
+    try:
+        sessions = [c._session for c in (broker.trading, broker.data, broker.news)]
+        permits = [s.permit for s in sessions if isinstance(s, BoundedSession)]
+        assert len(permits) == 3 and all(p is broker.budget for p in permits)
+    finally:
+        broker.close()
+
+
+def test_background_lane_caps_starts_and_draws_on_the_aggregate() -> None:
+    clock = {"t": 0.0}
+    aggregate = RequestBudget(20, clock=lambda: clock["t"], sleep=lambda s: None)
+    lane = BackgroundLane(aggregate, per_minute=15, clock=lambda: clock["t"])
+    for _ in range(15):
+        lane.acquire()
+    with pytest.raises(BudgetDeferred):
+        lane.acquire()  # lane spent; it never waits
+    assert aggregate.stats.requests == 15 and lane.stats.deferred == 1
+    for _ in range(5):
+        aggregate.acquire()  # execution still has the rest of the window
+    clock["t"] = 61.0
+    assert aggregate.saturation() == 0
+    for _ in range(20):
+        aggregate.acquire()  # foreground fills the window...
+    with pytest.raises(BudgetDeferred):
+        lane.acquire()  # ...so background is refused although its own lane is empty
+    assert aggregate.stats.requests == 40
+
+
+def test_get_retries_spend_budget(monkeypatch: pytest.MonkeyPatch) -> None:
+    replies = [fake_response(429, {"Retry-After": "1"}), fake_response(200)]
+    monkeypatch.setattr(requests.Session, "request", recorder([], replies))
+    budget = RequestBudget(10, sleep=lambda s: None)
+    session = BoundedSession(budget, sleep=lambda s: None)
+    assert session.request("GET", "https://x.invalid").status_code == 200
+    assert budget.stats.requests == 2
+
+
+def test_shared_budget_is_thread_safe_and_reports_waits() -> None:
+    import threading
+
+    clock = {"t": 0.0}
+    lock = threading.Lock()
+    waits: list[float] = []
+
+    def sleep(seconds: float) -> None:
+        with lock:
+            waits.append(seconds)
+            clock["t"] += 61.0  # each wait lets the window roll over
+
+    budget = RequestBudget(150, clock=lambda: clock["t"], sleep=sleep)
+
+    def burst() -> None:
+        for _ in range(100):
+            budget.acquire()
+
+    threads = [threading.Thread(target=burst) for _ in range(3)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join(10)
+    assert budget.stats.requests == 300
+    assert len(budget.window.sent) <= 150  # never more than the ceiling in one window
+    assert budget.stats.waits >= 1 and budget.stats.waited_seconds > 0

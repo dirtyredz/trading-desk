@@ -139,6 +139,33 @@ protection stays in place. `close_all` kills, reduces each position and `await_f
 the broker for up to 30 seconds until flat. Diagnostic reads beyond the trading interface
 sit behind the `Diagnostics` protocol in `broker/base.py`.
 
+## Phase 1 ingestion (delivered so far; not yet wired into `start`)
+
+Background reads use a `BackgroundLane`: at most 15 starts per minute, each also taken from the
+shared budget, nonblocking (a refusal raises `BudgetDeferred` before sending and the durable
+continuation stays). Execution therefore keeps at least 135/min. Stream threads and the one
+backfill thread (`runtime/ingestion.Fetcher`) only enqueue; `runtime/ingestion.Ingestion.step`
+runs on the writer, persists, and never waits on the network.
+
+News recovery (`signals/data/news.NewsRecovery`): the stream's first subscription
+acknowledgment after each (re)connect fixes the handoff instant. A new generation resumes an
+interrupted pass (durable bound and page token) or starts one over `[cursor - 5 min, handoff]`
+(26 h lookback on first start). Each REST page and its next token commit together; the cursor
+moves only when a pass ends. The final page drains the stream first (generation barrier) and
+marks `caught_up` in the same transaction, closing open gaps with evidence. While caught up, the
+cursor follows the stream at most once a minute. Disconnect, queue overflow or a persistence
+failure invalidates readiness, opens a gap and starts a new generation. Stream items are
+journaled as drained, so a stream receipt beats a later REST copy of the same revision. The
+same revision with different content keeps the first and records a closed loss gap.
+
+Market data: `signals/data/subscriptions.select` streams SPY and held names first, then
+earliest-expiring opportunities (symbol tie-break), capped at 30; omitted names use
+decision-time snapshots, and mandatory names over capacity flag degraded coverage (block new
+entries). Changes unsubscribe before subscribing. IEX quotes and one-minute bars are streamed
+(bars carry volume). Market-stream disconnects stay visible as gaps, closed only with a "not
+recovered" note. `signals/data/freshness.readiness` combines news state, gaps, market connection
+and selection, independent of the executor's reconciliation `ready` flag.
+
 ## Phase 1 storage (delivered so far)
 
 `storage/migrate.py` runs on every `Database` open. `schema_migrations` records version,
@@ -160,8 +187,10 @@ fsynced hash-addressed files under `state/blobs/` written before their row commi
 and availability times; SIP is enrichment only and must be strictly older than 15 minutes,
 and only a live IEX quote converts to the executor's `Quote`.
 
-Request budget: `broker/throttle.py` caps each REST client at 150 requests per minute and
-retries GETs (never POST/DELETE) on HTTP 429, honouring `Retry-After`. Loops that poll
+Request budget: one thread-safe `broker/throttle.py` `RequestBudget` per process (150 requests
+per minute, created in `runtime/assembly.py`) is shared by the trading, news and market-data
+clients; every attempt, GET retries included, takes from it. GETs (never POST/DELETE) retry on
+HTTP 429, honouring `Retry-After`. Loops that poll
 (supervision, `await_flat`) share `RateLimitStreak`: a surfaced 429 pauses 2-32 s with
 exponential backoff (supervision gives up after 10 in a row) and never kills, because a
 429 is refused unprocessed and the next tick re-reads broker truth.

@@ -16,6 +16,19 @@ to `storage/fill_store.py` (accounting keeps the arithmetic). Rejected: flat hom
 moving `broker/`/`execution/` under a parent too (churn without a breadth gain), and shims
 (two import paths for one module).
 
+## 2026-11-05 - One shared REST budget with a background lane; ingestion adapters under broker/feeds
+
+Phase 0 gave each REST client its own 150/min budget, so three clients could reach 450/min
+against Alpaca's 200. Chosen: one thread-safe 150/min budget per process for all clients,
+plus a nonblocking 15/min background lane (news/history) that also draws on it, leaving
+execution at least 135/min; background refusals keep their durable continuation. News history
+is read one page per call through the SDK's single-request `get` (the SDK's auto-paging hides
+the token). Revision identity is the provider `updated_at`. Ingestion adapters live in
+`broker/feeds/` (the plan put them flat in `broker/`, which would exceed the 12-file fan-out
+cap). Rejected: blocking background admission (could starve the writer's protective reads),
+separate per-client budgets, and a priority queue inside the budget (more machinery than one
+lane needs).
+
 ## 2026-11-05 - Migration history with legacy registration; a separate input journal
 
 Phase 0 databases have no migration history. Chosen: register 001 when the existing schema

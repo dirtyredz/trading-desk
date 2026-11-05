@@ -76,6 +76,18 @@ class FeedStore:
             (ended_at.isoformat(), recovery, unresolved, feed),
         ).rowcount
 
+    def record_loss(
+        self, feed: str, generation: int, cause: str, at: datetime, unresolved: str
+    ) -> int:
+        """A closed gap for input known to be lost (never recoverable); stays reportable."""
+        cursor = self.db.connection.execute(
+            "INSERT INTO feed_gaps(feed,generation,cause,started_at,ended_at,recovery,unresolved)"
+            " VALUES (?,?,?,?,?,?,?)",
+            (feed, generation, cause, at.isoformat(), at.isoformat(), "none", unresolved),
+        )
+        assert cursor.lastrowid is not None
+        return cursor.lastrowid
+
     def gaps(self, feed: str | None = None, open_only: bool = False) -> list[FeedGap]:
         query = (
             "SELECT gap_id,feed,generation,cause,started_at,ended_at,recovery,unresolved "

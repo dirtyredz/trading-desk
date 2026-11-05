@@ -1,0 +1,15 @@
+# Phase 1 ingestion policy (version 1). Nonsecret engineering inputs, not strategy settings.
+# Change by editing and committing; record the reason in docs/DECISIONS.md.
+version = 1
+news_feed = "alpaca-news"
+overlap_minutes = 5
+initial_lookback_hours = 26
+page_size = 50
+# Background news/history request starts per minute; they also count against the shared
+# 150/min REST budget, so execution keeps at least 135.
+background_per_minute = 15
+# Alpaca Basic plan stream limit: held names and SPY first, then earliest-expiring opportunities.
+stream_capacity = 30
+index_symbol = "SPY"
+queue_size = 1024
+cursor_flush_seconds = 60

@@ -2,9 +2,11 @@
 
 ## Overview
 
-Python 3.12 Phase 0 implementation. Config, contracts, WAL storage, broker adapters,
-execution, fill accounting and runtime controls are delivered. Research, ingestion,
-watchers and experiment components remain planned; no empty future modules exist.
+Python 3.12. Phase 0 (config, contracts, WAL storage, broker adapters, execution, fill
+accounting, runtime controls) is delivered and live-proven on paper. Phase 1 so far adds
+migrations, the durable input journal, the shared REST budget, news/market feed adapters
+and news recovery (not yet wired into `start`). Eligibility, watchers, gates, recording and
+replay remain planned; no empty future modules exist.
 
 ## Architecture at a glance
 
@@ -18,8 +20,9 @@ and the [approved file map](docs/plans/2026-11-02-build-plan.md#2-placement).
 src/trading_desk/
   __init__.py                  # no behavior
   config/, contracts/, storage/, broker/, execution/, accounting/, runtime/
-  signals/, evaluation/        # Phase 1 grouping parents, created as their first child lands
-config/                       # paper policy, 120 candidate symbols, op reference template
+  signals/                     # Phase 1 signal pipeline (data/ so far)
+  evaluation/                  # planned: replay, experiments, reporting
+config/                       # paper and ingestion policy, 120 candidate symbols, op reference template
 scripts/owner/                # owner commands and unchanged copied logging harness
 tests/unit/                   # offline executor, adapter, storage, runtime and replay tests
 tools/documentation/          # dependency-free local-link checker and Node tests
@@ -29,14 +32,16 @@ docs/                         # living maps, historical sources, Docket items
 Enforced homes (each exists on disk):
 
 - `src/trading_desk/__init__.py` — behavior-free package initializer.
-- `src/trading_desk/config/` — validated execution settings and 1Password access.
+- `src/trading_desk/config/` — validated execution settings (`settings.py`), Phase 1 ingestion policy (`ingestion.py`) and 1Password access.
 - `src/trading_desk/contracts/` — immutable, versioned domain records: `events.py` (`Record`, `RunRecord`, legacy `Event`), `decisions.py`, `execution.py`, `ingestion.py` (`EventEnvelope`, `FeedState`, `FeedGap`), `market_data.py` (`MarketObservation`, `executable_quote`).
 - `src/trading_desk/storage/` — all SQLite persistence, SQL migrations and raw-payload storage: `database.py` WAL lifecycle (`transaction`, nestable `atomic`), `migrate.py` ordered checksummed migrations and legacy registration, `migrations/NNN_*.sql`, `event_store.py` legacy diagnostic events, `execution_store.py`, `fill_store.py` append-only fill ledger (shares the caller's transaction), `ingestion_store.py` observation journal/news revisions/consumer offsets, `feed_store.py` feed recovery state and gaps, `blob_store.py` hash-addressed raw payloads.
-- `src/trading_desk/broker/` — Alpaca SDK translation boundary: `base.py` Broker/Diagnostics protocols, `alpaca.py` adapter, `translate.py` SDK order mapping, `updates.py` order-update stream, `throttle.py` request budget and 429 backoff, `errors.py` redacted error text, `discovery.py` account lookup.
+- `src/trading_desk/broker/` — Alpaca SDK and transport boundary: `base.py` Broker/Diagnostics protocols, `alpaca.py` trading adapter, `translate.py` SDK order mapping, `updates.py` order-update stream, `transport.py` bounded SDK HTTP session, `throttle.py` shared request budget, background lane and 429 backoff, `errors.py` redacted error text, `discovery.py` account lookup.
+- `src/trading_desk/broker/feeds/` — ingestion adapters: `ingestion.py` narrow protocols and stream signals, `news.py` envelopes and one-page news reads, `news_stream.py`, `market_data.py` IEX snapshots and historical SIP pages, `market_stream.py` IEX quotes/bars, `stream_thread.py` stream thread and SDK reconnect hooks.
 - `src/trading_desk/execution/` — sole order authority: limits, sizing, order state, protection, reconciliation and session exits; `service.py` Executor (lock/refresh holder, entry, tick), `partial.py` partial-fill OCO protection, `exits.py` exit/protect intent builders, `loss.py` daily-loss halt and start-equity bookkeeping.
 - `src/trading_desk/accounting/` — fill arithmetic and cost rules (delta, monotonicity, correction); no SQL.
-- `src/trading_desk/runtime/` — assembly, command dispatch, ownership and supervision: `assembly.py` dependency assembly/lifecycle, `cli.py` owner command dispatch (parse, assemble, dispatch, exit codes; the `trading-desk` entry point), `writer_lock.py` account writer mutex, `supervisor.py` foreground loop, `health.py`, `logging.py`, and `paper_check.py` owner paper-check/close flows with their protection watch and flat-wait.
-- `config/` — nonsecret paper, universe, calendar and frozen epoch inputs.
+- `src/trading_desk/runtime/` — assembly, command dispatch, ownership and supervision: `assembly.py` dependency assembly/lifecycle (one shared REST budget), `ingestion.py` read workers coordinated with the single writer, `cli.py` owner command dispatch (parse, assemble, dispatch, exit codes; the `trading-desk` entry point), `writer_lock.py` account writer mutex, `supervisor.py` foreground loop, `health.py`, `logging.py`, and `paper_check.py` owner paper-check/close flows with their protection watch and flat-wait.
+- `src/trading_desk/signals/data/` — `news.py` catch-up state machine, `subscriptions.py` 30-symbol stream selection, `freshness.py` ingestion readiness.
+- `config/` — nonsecret paper, ingestion, universe, calendar and frozen epoch inputs.
 - `scripts/owner/` — owner entry points; owner-run 1.0.0 copied verbatim from `~/.claude/templates/scripts/`. Desk wrappers are one `Invoke-DeskCommand` call each (`desk-command.ps1`, tested by `desk-command.test.ps1`).
 - `tools/documentation/` — dependency-free local-link checker and Node tests.
 - `tests/unit/` — fast offline tests grouped by responsibility, including fast replay tests.
@@ -47,7 +52,7 @@ Enforced homes (each exists on disk):
 Reserved placement from the [Phase 1 plan](docs/plans/2026-11-05-phase1-plan.md#2-placement);
 move a line into the enforced list when its directory lands. No empty packages.
 
-- `src/trading_desk/signals/data/` — recovery, subscriptions, calendars and freshness.
+- `src/trading_desk/signals/data/calendars.py` — dated calendar inputs (lands with the schedule watchers).
 - `src/trading_desk/signals/strategy/` — numeric facts and eligibility.
 - `src/trading_desk/signals/gates/` — dedupe, deterministic ordering and budget policy.
 - `src/trading_desk/signals/watchers/` — level, movement, position and schedule triggers.
