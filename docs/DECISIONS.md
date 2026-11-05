@@ -16,6 +16,16 @@ to `storage/fill_store.py` (accounting keeps the arithmetic). Rejected: flat hom
 moving `broker/`/`execution/` under a parent too (churn without a breadth gain), and shims
 (two import paths for one module).
 
+## 2026-11-05 - Migration history with legacy registration; a separate input journal
+
+Phase 0 databases have no migration history. Chosen: register 001 when the existing schema
+matches 001 column-for-column, refuse anything else, and checksum every applied file. New
+input goes to an append-only `observations` journal with independent consumer offsets and
+hash-addressed raw blobs, keyed by provider revision (first receipt wins; conflicting content
+is an integrity error). Rejected: reusing `events`/`acknowledged` (one global ack cannot serve
+several consumers, and Phase 0 rows are diagnostic), `executescript` migrations (implicit
+commit), and storing raw payloads inline (duplicates and unbounded row size).
+
 ## 2026-11-05 - IEX stays; add an entry spread guard; revisit live SIP before Phase 4
 
 On 2026-11-04 and 05, IEX quotes were often stale or wide: about half of the 120-name universe was more than 1% wide on the 05th, against a 2% stop. The owner chose a free entry spread guard now (dk-29a8a33c). The guard denies an entry when the bid/ask spread is too large relative to the stop. It applies on any feed, because real spreads also widen after news. Live IEX remains the feed. Phase 1 recording and replay use free historical SIP (older than 15 min). The $99/mo Algo Trader Plus live SIP is re-decided before Phase 4 freezes limits, consistent with the 2026-11-02 "no SIP until promising" row. Rejected: paying for SIP now, since no evaluated trading happens before Phase 4. Also rejected: raising quote_seconds, which admits stale prices and fixes nothing about spread width.

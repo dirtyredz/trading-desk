@@ -58,6 +58,15 @@ Reconfirm entitlements and broker rules when implementing connectivity.
 - **Python style hook:** The global `style-stop.js` does not yet run Ruff. Run the explicit
   fast gate; configuration alone does not make the Stop hook enforce Python style.
 
+- **`executescript` commits first:** Python's `sqlite3.executescript` issues a COMMIT before
+  running, so a migration run through it cannot roll back. `storage/migrate.py` splits files
+  with `sqlite3.complete_statement` and runs each statement inside `BEGIN IMMEDIATE`. Keep
+  migrations free of `PRAGMA`/transaction statements. Migration checksums normalize CRLF so a
+  Windows checkout does not look "altered"; never edit an applied migration, add a new one.
+- **Older code on a migrated database:** Phase 0 code still opens a database with 002+ tables
+  (it only runs `CREATE TABLE IF NOT EXISTS` for 001), so rolling back the code is safe; the
+  newer code refuses a database whose history names a migration it does not ship.
+
 ## Phase 0 operations
 
 - **Credentials:** expected 1Password item is `Trading/Alpaca Paper`, fields `api-key`

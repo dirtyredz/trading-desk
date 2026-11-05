@@ -30,8 +30,8 @@ Enforced homes (each exists on disk):
 
 - `src/trading_desk/__init__.py` — behavior-free package initializer.
 - `src/trading_desk/config/` — validated execution settings and 1Password access.
-- `src/trading_desk/contracts/` — immutable, versioned domain records.
-- `src/trading_desk/storage/` — all SQLite persistence and SQL migrations: `database.py` WAL lifecycle, `event_store.py`, `execution_store.py`, `fill_store.py` append-only fill ledger (shares the caller's transaction).
+- `src/trading_desk/contracts/` — immutable, versioned domain records: `events.py` (`Record`, `RunRecord`, legacy `Event`), `decisions.py`, `execution.py`, `ingestion.py` (`EventEnvelope`, `FeedState`, `FeedGap`), `market_data.py` (`MarketObservation`, `executable_quote`).
+- `src/trading_desk/storage/` — all SQLite persistence, SQL migrations and raw-payload storage: `database.py` WAL lifecycle (`transaction`, nestable `atomic`), `migrate.py` ordered checksummed migrations and legacy registration, `migrations/NNN_*.sql`, `event_store.py` legacy diagnostic events, `execution_store.py`, `fill_store.py` append-only fill ledger (shares the caller's transaction), `ingestion_store.py` observation journal/news revisions/consumer offsets, `feed_store.py` feed recovery state and gaps, `blob_store.py` hash-addressed raw payloads.
 - `src/trading_desk/broker/` — Alpaca SDK translation boundary: `base.py` Broker/Diagnostics protocols, `alpaca.py` adapter, `translate.py` SDK order mapping, `updates.py` order-update stream, `throttle.py` request budget and 429 backoff, `errors.py` redacted error text, `discovery.py` account lookup.
 - `src/trading_desk/execution/` — sole order authority: limits, sizing, order state, protection, reconciliation and session exits; `service.py` Executor (lock/refresh holder, entry, tick), `partial.py` partial-fill OCO protection, `exits.py` exit/protect intent builders, `loss.py` daily-loss halt and start-equity bookkeeping.
 - `src/trading_desk/accounting/` — fill arithmetic and cost rules (delta, monotonicity, correction); no SQL.
@@ -68,7 +68,7 @@ Policy belongs in its responsibility module, never app/CLI or PowerShell.
 `runtime/cli.py` assembles the executor through `runtime/assembly.py`. Alpaca is accessed only through `broker/`; the read-only
 order-update thread sends data to a bounded queue, and the writer alone persists it.
 `runtime/writer_lock.py` owns the account-scoped Windows mutex; `runtime/supervisor.py` the foreground loop. `runtime/paper_check.py` holds the paper-check and close flows, the protection watch and the flat-wait.
-`storage/migrations/001_core.sql` ships in the wheel. `tests/unit/fakes.py` models broker
+`storage/migrations/*.sql` ship in the wheel; `storage/migrate.py` applies them on open. `tests/unit/fakes.py` models broker
 acceptance, delayed cancellation and fills independently; network calls fail in tests.
 Keep files below about 800 lines. Root files are configuration/documentation only.
 Runtime `.tmp/`, `.venv/`, `state/`, `audit/` and private recorded fixtures are ignored.

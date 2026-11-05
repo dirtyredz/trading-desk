@@ -139,6 +139,27 @@ protection stays in place. `close_all` kills, reduces each position and `await_f
 the broker for up to 30 seconds until flat. Diagnostic reads beyond the trading interface
 sit behind the `Diagnostics` protocol in `broker/base.py`.
 
+## Phase 1 storage (delivered so far)
+
+`storage/migrate.py` runs on every `Database` open. `schema_migrations` records version,
+file name and a line-ending-normalized sha256. A database without history that matches the
+001 schema exactly (the Phase 0 layout) has 001 registered, never re-run or rewritten; any
+other unhistoried schema, a newer version or an altered applied file is refused. Each later
+migration and its history row commit in one `BEGIN IMMEDIATE`, statement by statement.
+
+`002_ingestion.sql` adds the input journal. `observations` is append-only with a monotonic
+`seq`, stable `event_id`, run/correlation IDs, source/feed, event/receipt/durable-write times,
+a payload hash, an optional raw-blob hash and the normalized payload. `news_revisions`
+holds one row per provider/article/revision with its original first receipt; the same
+revision with different content raises. `consumer_offsets` are per-consumer checkpoints that
+never move backwards or past the journal (`events.acknowledged` stays legacy-only).
+`feed_state` (cursor, generation, recovery bound, continuation, status) and `feed_gaps`
+(cause, recovery evidence, unresolved coverage) back reconnect recovery. Raw payloads are
+fsynced hash-addressed files under `state/blobs/` written before their row commits.
+`MarketObservation` labels feed (IEX/SIP), purpose (live/enrichment) and event, acquisition
+and availability times; SIP is enrichment only and must be strictly older than 15 minutes,
+and only a live IEX quote converts to the executor's `Quote`.
+
 Request budget: `broker/throttle.py` caps each REST client at 150 requests per minute and
 retries GETs (never POST/DELETE) on HTTP 429, honouring `Retry-After`. Loops that poll
 (supervision, `await_flat`) share `RateLimitStreak`: a surfaced 429 pauses 2-32 s with

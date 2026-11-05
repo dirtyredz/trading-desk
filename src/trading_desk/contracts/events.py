@@ -4,7 +4,7 @@ from datetime import date, datetime
 from typing import Literal
 from zoneinfo import ZoneInfo
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator
 
 
 class Record(BaseModel):
@@ -13,6 +13,19 @@ class Record(BaseModel):
     mode: Literal["paper"] = "paper"
     run_id: str = "diagnostic"
     correlation_id: str
+
+
+class RunRecord(Record):
+    """A Phase 1 record: run identity is explicit; only legacy records are "diagnostic"."""
+
+    run_id: str = Field(min_length=1)
+
+    @field_validator("run_id")
+    @classmethod
+    def _explicit_run(cls, value: str) -> str:
+        if value == "diagnostic":
+            raise ValueError("Phase 1 records need an explicit run ID")
+        return value
 
 
 class Event(Record):
