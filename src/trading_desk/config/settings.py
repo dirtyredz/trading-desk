@@ -30,6 +30,9 @@ class Settings(BaseModel):
     minimum_hold_minutes: int = Field(default=30, ge=30)
     entry_seconds: int = Field(default=30, gt=0, le=60)
     quote_seconds: int = Field(default=10, gt=0, le=30)
+    # Max bid/ask spread (fraction of ask) as a fraction of the stop distance:
+    # 0.125 x 2% stop = 0.25%.
+    max_spread_stop_fraction: Decimal = Field(default=Decimal(".125"), gt=0, le=1)
     clock_skew_seconds: int = Field(default=2, ge=0, le=5)
     max_margin_multiplier: Literal[1] = 1
     feed: Literal["iex"] = "iex"

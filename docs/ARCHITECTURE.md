@@ -79,7 +79,10 @@ FULL synchronization and immediate transactions. The portable non-Windows fallba
 locks the state directory; Windows is the supported deployment target.
 
 The executor fetches fresh account, positions, nested orders, calendar and IEX quote,
-then rechecks all configured limits. Integer sizing takes the minimum of position,
+then rechecks all configured limits. Quote checks (`quote_reasons`) deny crossed or zero
+books, stale/future timestamps, and a bid/ask spread above `max_spread_stop_fraction`
+(default 0.125) x `stop_pct`, i.e. 0.25% of ask with the 2% stop; like quote age, these
+denials raise before any intent is saved and consume no daily allowance. Integer sizing takes the minimum of position,
 stop-risk, gross, turnover, cash and buying-power capacity. Pending reservations count
 against capacity; rejected submissions consume the daily allowance. The loss baseline
 is broker previous-session equity, persisted by exchange date; haircut costs contribute

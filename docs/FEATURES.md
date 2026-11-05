@@ -22,7 +22,7 @@
   configurable 2%/4% bracket prices, conservative calendar and FOMC handling.
 - Versioned contracts, SQLite WAL migrations, durable event queue, intents, reservations,
   cumulative-fill ledger, persisted kill/activity/deadline state and account binding.
-- Whole-share sizing, all initial hard limits, client-ID recovery after ambiguous calls,
+- Whole-share sizing, all initial hard limits (incl. entry spread guard), client-ID recovery after ambiguous calls,
   broker order updates plus REST reconciliation, partial/full bracket supervision,
   cancel-before-reduce recovery, half-day/DST calendar exits and health/status.
 - Foreground owner scripts, read checks and explicit real-news-backed diagnostic submission.

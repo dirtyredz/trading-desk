@@ -82,6 +82,7 @@ def quote_reasons(s: Settings, symbol: str, quote: Quote, now: datetime) -> list
         reasons.append(f"invalid IEX quote: symbol {quote.symbol} does not match {symbol}")
     if quote.bid > quote.ask:
         reasons.append(f"invalid IEX quote: crossed bid {quote.bid} > ask {quote.ask}")
+    reasons.extend(spread_reasons(s, quote))
     age = (now - quote.at).total_seconds()
     if age < -s.clock_skew_seconds:
         reasons.append(
@@ -94,6 +95,22 @@ def quote_reasons(s: Settings, symbol: str, quote: Quote, now: datetime) -> list
             f"(bid {quote.bid} ask {quote.ask})"
         )
     return reasons
+
+
+def spread_reasons(s: Settings, quote: Quote) -> list[str]:
+    """Deny a zero book, or a spread too wide for the stop distance (crossed: see above)."""
+    if quote.bid <= 0 or quote.ask <= 0:
+        return [f"entry denied: invalid book (bid {quote.bid} ask {quote.ask})"]
+    if quote.bid > quote.ask:
+        return []
+    spread = (quote.ask - quote.bid) / quote.ask
+    limit = s.max_spread_stop_fraction * s.stop_pct
+    if spread > limit:
+        return [
+            f"entry denied: spread {spread * 100:.2f}% > max {limit * 100:.2f}% "
+            f"(bid {quote.bid} ask {quote.ask})"
+        ]
+    return []
 
 
 def capacity(

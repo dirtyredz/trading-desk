@@ -6,6 +6,7 @@ from pydantic import ValidationError
 
 from tests.unit.fakes import NOW, D, Rig
 from trading_desk.config.settings import Settings
+from trading_desk.contracts.decisions import Quote
 from trading_desk.contracts.execution import Intent, Position
 from trading_desk.execution.limits import (
     capacity,
@@ -221,3 +222,49 @@ def test_submission_lease_stops_at_fomc_boundary(rig: Rig) -> None:
     assert submission_deadline(s, rig.proposal(), quote, rig.broker.calendar[0]) == NOW.replace(
         hour=18, minute=45
     )
+
+
+def _quote(rig: Rig, bid: str, ask: str, **extra: object):  # type: ignore[no-untyped-def]
+    return rig.broker.quote("AAA").model_copy(
+        update={"at": NOW, "bid": D(bid), "ask": D(ask), **extra}
+    )
+
+
+@pytest.mark.parametrize(
+    "bid,ask",
+    [("92.75", "92.87"), ("68.26", "68.32"), ("429.20", "429.37")],
+)
+def test_spread_guard_allows_tight_live_quotes(rig: Rig, bid: str, ask: str) -> None:
+    assert quote_reasons(rig.settings, "AAA", _quote(rig, bid, ask), NOW) == []
+
+
+@pytest.mark.parametrize(
+    "bid,ask,pct",
+    [("164.65", "169.00", "2.57"), ("480.35", "508.20", "5.48")],
+)
+def test_spread_guard_denies_wide_live_quotes(rig: Rig, bid: str, ask: str, pct: str) -> None:
+    reasons = quote_reasons(rig.settings, "AAA", _quote(rig, bid, ask), NOW)
+    assert reasons == [f"entry denied: spread {pct}% > max 0.25% (bid {bid} ask {ask})"]
+
+
+def test_spread_guard_boundary_allowed(rig: Rig) -> None:
+    assert quote_reasons(rig.settings, "AAA", _quote(rig, "99.75", "100"), NOW) == []
+
+
+@pytest.mark.parametrize("bid,ask", [("0", "10"), ("10", "0")])
+def test_spread_guard_denies_zero_book(bid: str, ask: str) -> None:
+    from trading_desk.execution.limits import spread_reasons
+
+    q = Quote.model_construct(symbol="AAA", at=NOW, bid=D(bid), ask=D(ask), feed="iex")
+    assert spread_reasons(Settings(), q)[0].startswith("entry denied: invalid book")
+
+
+def test_crossed_quote_denied_once(rig: Rig) -> None:
+    reasons = quote_reasons(rig.settings, "AAA", _quote(rig, "10.05", "10"), NOW)
+    assert len(reasons) == 1 and "crossed" in reasons[0]
+
+
+def test_spread_limit_default_and_bounds() -> None:
+    assert Settings().max_spread_stop_fraction == D(".125")
+    with pytest.raises(ValidationError):
+        Settings.model_validate({"max_spread_stop_fraction": 0})

@@ -98,6 +98,8 @@ Reconfirm entitlements and broker rules when implementing connectivity.
   `clock_skew_seconds` (default 2, max 5) tolerates that; stale age is still capped by
   `quote_seconds`. Denials name the failed check and numbers. Check with `w32tm /stripchart`.
   Thin IEX symbols can also be genuinely several seconds old.
+- **Spread guard:** entries are denied when (ask-bid)/ask exceeds `max_spread_stop_fraction`
+  x `stop_pct` (0.25% by default); IEX top-of-book is often wide, so many names deny.
 - A paper-check retry of the same news ID after a denied entry must not collide: the refetched
   Event differs from the stored one only in `received_at` (fetch time). `runtime/paper_check.py` uses
   `EventStore.admit`, which reuses the stored original (first receipt wins for the 15-minute /
