@@ -1,6 +1,7 @@
 # Architecture
 
-Phase 0 execution is implemented; the research/data flow below remains the future design.
+Phase 0 execution is implemented and live-proven on paper; the research/data flow below
+remains the future design until Phase 1+ lands.
 Authority: [approved plan](plans/2026-11-02-build-plan.md),
 informed by the [architecture review](research/2026-11-02-architecture-soundness.md).
 
@@ -73,8 +74,8 @@ and all model/data overhead. Nightly review proposes a new epoch without editing
 
 ## Delivered Phase 0 execution
 
-`app.py` binds a local state directory to one expected paper account. A Windows global
-named mutex keyed by account serializes writers even across worktrees. SQLite WAL uses
+`runtime/assembly.py` binds a local state directory to one expected paper account. A Windows global
+named mutex keyed by account (`runtime/writer_lock.py`) serializes writers even across worktrees. SQLite WAL uses
 FULL synchronization and immediate transactions. The portable non-Windows fallback
 locks the state directory; Windows is the supported deployment target.
 
@@ -101,7 +102,8 @@ unknown orders and fill/quantity discrepancies. Explicit reset requires clean re
 
 Order updates arrive on a read-only SDK thread; a bounded queue transfers them to the
 single writer. REST polling reconciles even without stream updates. Cumulative fills
-produce append-only quantity/notional deltas and a 5-bps cost once; duplicate/older
+produce append-only quantity/notional deltas and a 5-bps cost once (`accounting/fills.py`
+decides, `storage/fill_store.py` persists in the caller's transaction); duplicate/older
 updates cannot reverse a fill. Revisions to already-booked notional halt for recovery.
 
 Parent cancellation deadlines, first-fill time, five-second partial protection deadlines,
@@ -145,6 +147,7 @@ exponential backoff (supervision gives up after 10 in a row) and never kills, be
 
 Phase 0 only authorizes explicit owner diagnostics using fetched primary Benzinga news
 and owner numeric/category attestation. There is no automated strategy activation.
-See [runbook](RUNBOOK.md); acceptance still requires the credentialed paper check.
+See [runbook](RUNBOOK.md). Phase 0 closed on 2026-11-05 with live paper evidence
+(credentialed paper check and post-refactor re-check).
 
 _Living doc — refresh with /project-docs when it drifts._

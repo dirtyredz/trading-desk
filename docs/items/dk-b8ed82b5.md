@@ -2,8 +2,8 @@
 id: dk-b8ed82b5
 type: feature
 created: 2026-11-02
-status: todo
-since: 2026-11-02
+status: wip
+since: 2026-11-05
 area: delivery
 priority: P2
 rank: t

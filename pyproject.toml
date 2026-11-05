@@ -20,7 +20,7 @@ dev = [
 ]
 
 [project.scripts]
-trading-desk = "trading_desk.cli:main"
+trading-desk = "trading_desk.runtime.cli:main"
 
 [build-system]
 requires = ["setuptools==84.2.1"]

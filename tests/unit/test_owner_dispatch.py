@@ -5,8 +5,8 @@ from pathlib import Path
 import pytest
 
 from tests.unit.fakes import NOW, FakeBroker, Rig
-from trading_desk import cli
 from trading_desk.execution.service import Executor
+from trading_desk.runtime import cli
 
 
 def test_read_connectivity_never_submits_recovery(

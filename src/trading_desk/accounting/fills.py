@@ -4,6 +4,7 @@ from decimal import Decimal
 
 from trading_desk.contracts.execution import Order
 from trading_desk.storage.execution_store import ExecutionStore
+from trading_desk.storage.fill_store import FillStore
 
 
 def record_fill(store: ExecutionStore, order: Order, bps: Decimal) -> None:
@@ -18,16 +19,13 @@ def record_fill(store: ExecutionStore, order: Order, bps: Decimal) -> None:
         delta = order.filled_notional - old_notional
         if delta <= 0:
             raise ValueError("invalid cumulative fill notional")
-        store.db.connection.execute(
-            "INSERT INTO fills VALUES (?,?,?,?,?,?)",
-            (
-                order.order_id,
-                str(order.filled_qty),
-                str(order.filled_qty - old_qty),
-                str(delta),
-                str(delta * bps / 10000),
-                order.updated_at.isoformat(),
-            ),
+        FillStore(store.db).append(
+            order.order_id,
+            order.filled_qty,
+            order.filled_qty - old_qty,
+            delta,
+            delta * bps / 10000,
+            order.updated_at,
         )
     if previous and order.filled_qty > old_qty and order.updated_at < previous.updated_at:
         # Cumulative fill evidence is monotone even when transport timestamps regress.
@@ -39,10 +37,4 @@ def record_fill(store: ExecutionStore, order: Order, bps: Decimal) -> None:
 
 
 def total_cost(store: ExecutionStore, since: str = "") -> Decimal:
-    return sum(
-        (
-            Decimal(r[0])
-            for r in store.db.connection.execute("SELECT haircut FROM fills WHERE at>=?", (since,))
-        ),
-        Decimal(0),
-    )
+    return FillStore(store.db).haircut_since(since)

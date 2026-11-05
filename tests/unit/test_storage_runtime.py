@@ -10,7 +10,7 @@ from trading_desk.config.secrets import credentials
 from trading_desk.contracts.execution import Order
 from trading_desk.execution.session_exit import exit_deadline
 from trading_desk.runtime.health import status
-from trading_desk.runtime.supervisor import writer_lock
+from trading_desk.runtime.writer_lock import writer_lock
 
 
 def test_wal_event_queue_and_transaction_rollback(rig: Rig) -> None:

@@ -1,6 +1,7 @@
 # trading-desk
 
-Python 3.12, Phase 0 paper-only executor; owner connectivity acceptance is pending. Follow the
+Python 3.12 paper-only executor. Phase 0 is closed with live paper evidence; Phase 1 follows
+the [Phase 1 plan](docs/plans/2026-11-05-phase1-plan.md). Follow the
 [approved plan](docs/plans/2026-11-02-build-plan.md); read [STRUCTURE.md](STRUCTURE.md),
 [architecture](docs/ARCHITECTURE.md), [decisions](docs/DECISIONS.md) and
 [gotchas](docs/GOTCHAS.md) before changes. [Roadmap](docs/ROADMAP.md) records planned phases.
@@ -20,7 +21,9 @@ Python 3.12, Phase 0 paper-only executor; owner connectivity acceptance is pendi
 Run from the repo root: `uv run ruff check`, `uv run ruff format --check`,
 `uv run mypy`, `uv run pytest`,
 `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/owner/owner-run.test.ps1`,
-then `dk check`. Strict mypy covers src and unit tests; pytest selects unit tests only.
+the same for `desk-command.test.ps1` and `vault-launcher.test.ps1`, then `dk check`.
+`Test-Fast.ps1` runs only the four `uv run` steps. A fresh worktree needs an empty `.tmp/`
+before pytest. The CLI module is `trading_desk.runtime.cli` (console script `trading-desk`). Strict mypy covers src and unit tests; pytest selects unit tests only.
 No network, secrets, paid calls, integration suite or burn-in belongs in this gate.
 Dependencies are locked in `uv.lock`; install with `uv sync --locked`.
 `uv build` packages the runtime and SQL migration. Owner commands and credential setup

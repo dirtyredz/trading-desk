@@ -5,11 +5,11 @@ import json
 from datetime import UTC, datetime
 from pathlib import Path
 
-from trading_desk.app import assemble
 from trading_desk.broker.discovery import require_configured_id
 from trading_desk.broker.errors import describe_error
 from trading_desk.config.secrets import credentials
 from trading_desk.config.settings import load_settings
+from trading_desk.runtime.assembly import assemble
 from trading_desk.runtime.health import status
 from trading_desk.runtime.logging import configure
 from trading_desk.runtime.paper_check import close_all, paper_check

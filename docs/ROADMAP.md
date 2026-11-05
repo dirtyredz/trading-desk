@@ -1,12 +1,13 @@
 # Roadmap
 
 Source: [approved plan §3](plans/2026-11-02-build-plan.md#3-sequence).
-Onboarding supplies maps, tool configuration and copied scripts only. No phase is complete.
+Phase 0 is complete (live paper evidence, 2026-11-05). Phase 1 is in implementation per the
+[Phase 1 plan](plans/2026-11-05-phase1-plan.md).
 
 | Phase | Status / Docket | Exit criterion |
 |---|---|---|
-| 0 — Skeleton and deterministic paper execution | Planned; onboarding subset created. [dk-10d5bdfe](items/dk-10d5bdfe.md) | Verified paper identity, durable limits/ledger/intents, restart reconciliation, protected fills and safe recovery; no Anthropic dependency |
-| 1 — Watchers, gates, recording/replay | Planned. [dk-b8ed82b5](items/dk-b8ed82b5.md) | Backfill/revisions and deadlines survive restart; stale events cannot enter; recorded-day replay and latency reporting |
+| 0 — Skeleton and deterministic paper execution | Done 2026-11-05 (live paper check and re-check). [dk-10d5bdfe](items/dk-10d5bdfe.md) | Verified paper identity, durable limits/ledger/intents, restart reconciliation, protected fills and safe recovery; no Anthropic dependency |
+| 1 — Watchers, gates, recording/replay | In progress; implementation slices land first, owner market-day recording is the acceptance step. [dk-b8ed82b5](items/dk-b8ed82b5.md) | Backfill/revisions and deadlines survive restart; stale events cannot enter; recorded-day replay and latency reporting |
 | 2 — Haiku triage and audited infrastructure | Planned. [dk-ec35f683](items/dk-ec35f683.md) | Bypasses pass; held-out recall ≥95% with uncertainty; every model call audited; no ambient tools/subscription fallback |
 | 3 — Gatherer, analyst and veto judge | Planned. [dk-3419dbd0](items/dk-3419dbd0.md) | Traceable shadow chain; schema/provenance and injection boundaries; executor repeats checks |
 | 4 — Controls, accounting and frozen paper epoch | Planned. [dk-d5e254ef](items/dk-d5e254ef.md) | Every opportunity reaches independent books; complete costs/equity reconcile; active immutable manifest required for forward paper activation |

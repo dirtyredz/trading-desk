@@ -2,7 +2,7 @@
 id: dk-4d7a4ed2
 type: task
 created: 2026-11-05
-status: todo
+status: done
 since: 2026-11-05
 area: structure
 priority: P2

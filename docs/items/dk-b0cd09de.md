@@ -2,7 +2,7 @@
 id: dk-b0cd09de
 type: task
 created: 2026-11-05
-status: todo
+status: done
 since: 2026-11-05
 area: structure
 priority: P1

@@ -6,14 +6,14 @@
   Every desk wrapper (Start-Desk.ps1, Invoke-Close.ps1, ...) is one call to Invoke-DeskCommand, so the
   shared flow lives here once: find uv, redact the Alpaca keys, resolve -EnvFile through the vault
   broker launcher (vault-launcher.ps1; no op CLI, no prompt), require keys for commands that need them,
-  build the `uv run ... trading_desk.cli <command>` child, describe it under -DryRun, and map failures
+  build the `uv run ... trading_desk.runtime.cli <command>` child, describe it under -DryRun, and map failures
   to exit codes (1 = missing prerequisite or vault broker error, 2 = the child failed).
   The wrapper dot-sources owner-run.ps1 first; this file dot-sources vault-launcher.ps1 itself.
   Functions: Invoke-DeskCommand.
 #>
 . (Join-Path $PSScriptRoot 'vault-launcher.ps1')
 
-# -Name: log name. -Command: trading_desk.cli subcommand. -NeedsKeys: refuse to run without Alpaca keys
+# -Name: log name. -Command: trading_desk.runtime.cli subcommand. -NeedsKeys: refuse to run without Alpaca keys
 # (or -EnvFile references). -ExtraArgs: scriptblock returning extra child arguments; it runs after the
 # prerequisite checks and may call Complete-OwnerRun to refuse (e.g. an unattested submission).
 function Invoke-DeskCommand {
@@ -44,7 +44,7 @@ function Invoke-DeskCommand {
          $env:ALPACA_API_KEY.StartsWith('op://') -or $env:ALPACA_SECRET_KEY.StartsWith('op://'))) {
       Complete-OwnerRun 1 'prerequisite missing (Alpaca paper keys); pass -EnvFile with Trading/Alpaca Paper references (resolved by the vault broker).'
     }
-    $child = @('run','--locked','--offline','python','-m','trading_desk.cli',$Command,'--root',$script:RepoRoot)
+    $child = @('run','--locked','--offline','python','-m','trading_desk.runtime.cli',$Command,'--root',$script:RepoRoot)
     if ($ExtraArgs) { $child += @(& $ExtraArgs) }
     if ($DryRun) {
       Write-Log "DRY RUN: would execute paper-only $Command from $script:RepoRoot; no broker calls."

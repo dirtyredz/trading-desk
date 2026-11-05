@@ -1,11 +1,7 @@
-"""Foreground supervision and cross-worktree account mutex; no spawned processes."""
+"""Foreground supervision loop; no spawned processes. The writer mutex is in writer_lock."""
 
-import ctypes
-import hashlib
-import sys
 import time
-from collections.abc import Callable, Iterator
-from contextlib import contextmanager
+from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -15,42 +11,6 @@ from trading_desk.contracts.execution import Order
 from trading_desk.execution.service import Executor
 
 MAX_RATE_LIMITED_TICKS = 10  # ~2 minutes of sustained 429s before the supervisor gives up
-
-
-@contextmanager
-def writer_lock(account_id: str, state: Path) -> Iterator[None]:
-    state.mkdir(parents=True, exist_ok=True)
-    digest = hashlib.sha256(account_id.encode()).hexdigest()
-    if sys.platform == "win32":
-        from ctypes import wintypes
-
-        kernel = ctypes.WinDLL("kernel32", use_last_error=True)
-        kernel.CreateMutexW.argtypes = [ctypes.c_void_p, wintypes.BOOL, wintypes.LPCWSTR]
-        kernel.CreateMutexW.restype = wintypes.HANDLE
-        kernel.WaitForSingleObject.argtypes = [wintypes.HANDLE, wintypes.DWORD]
-        kernel.ReleaseMutex.argtypes = [wintypes.HANDLE]
-        kernel.CloseHandle.argtypes = [wintypes.HANDLE]
-        handle = kernel.CreateMutexW(None, False, "Global\\TradingDeskPaper-" + digest)
-        if not handle:
-            raise OSError("cannot create account writer mutex")
-        status = kernel.WaitForSingleObject(handle, 0)
-        if status not in (0, 0x80):  # acquired or abandoned owner; reconcile either way
-            kernel.CloseHandle(handle)
-            raise RuntimeError("another trading writer owns this paper account")
-        try:
-            yield
-        finally:
-            kernel.ReleaseMutex(handle)
-            kernel.CloseHandle(handle)
-    else:
-        import fcntl
-
-        with (state / "writer.lock").open("a") as stream:
-            fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            try:
-                yield
-            finally:
-                fcntl.flock(stream, fcntl.LOCK_UN)
 
 
 def run(
