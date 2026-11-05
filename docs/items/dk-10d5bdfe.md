@@ -2,8 +2,8 @@
 id: dk-10d5bdfe
 type: feature
 created: 2026-11-02
-status: wip
-since: 2026-11-02
+status: done
+since: 2026-11-05
 area: delivery
 priority: P2
 rank: n
@@ -64,3 +64,12 @@ For intraday positions, stop entries 45 minutes before the actual session close,
 **Acceptance:** paper account and endpoint are verified; all limits survive restart; ambiguous submissions do not duplicate orders; fully filled positions have confirmed broker protection; injected recovery scenarios enter safe states; no Anthropic access occurs.
 
 **Fast gate:** executor, sizing, ledger, reconciliation and exit-state tests plus a small synthetic recovery replay. The recorded-day gate is added in phase 1.
+
+## Evidence record (2026-11-05)
+
+- **Build:** local main 60752e6 (fixes 96c6345, a94fab9, 83a7c28, dcc93ba, fb9c2e8, 60752e6). Paper account (redacted).
+- **Symptoms before:** 2026-11-04 AMGN: a held bracket stop was misread as missing, so the legs were cancelled and the desk crashed. AMD: on a partial fill the 5 s deadline stripped the legs, and polling hit HTTP 429. 2026-11-05 09:30 UBER: the fills came in pieces and protection held, but paper-check never exited (supervisor loop) and close reported FAILED before its sell filled.
+- **After (live paper, 2026-11-05 10:50 CST):** Test-PaperBroker -Submit V, news 62931896 (Truist Buy, PT $470, analyst). Filled. The desk reported protected and exited OK (exit 0) in 15 s. Independent broker read: take-profit NEW, stop HELD. Invoke-Close then returned OK (exit 0); the market sell filled. Account flat, 0 open orders, equity (redacted). A same-symbol re-entry (UBER) was correctly denied by cooldown.
+- **Integrated check:** passed live on paper. Fast gate on main: ruff, mypy, 156 pytest pass.
+- **Not proven live:** the replacement OCO after a partial fill that misses the 5 s deadline (fb9c2e8). The UBER partial fills completed within 4 s, so that path is covered by unit tests only.
+- **Evidence (ignored):** .tmp/uber-20261105/, .tmp/visa-20261105/ (DB snapshot + run logs), .tmp/incident-amgn-20261104/, .tmp/incident-amd-20261104/.
