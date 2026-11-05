@@ -2,8 +2,8 @@
 id: dk-3d621afa
 type: task
 created: 2026-11-04
-status: todo
-since: 2026-11-04
+status: done
+since: 2026-11-05
 area: runtime
 priority: P1
 rank: t

@@ -3,6 +3,10 @@
 Accepted design, pending implementation. Sources: [plan](plans/2026-11-02-build-plan.md)
 and [review §7](research/2026-11-02-architecture-soundness.md#7-top-changes-ranked-by-impact).
 
+## 2026-11-05 - IEX stays; add an entry spread guard; revisit live SIP before Phase 4
+
+On 2026-11-04 and 05, IEX quotes were often stale or wide: about half of the 120-name universe was more than 1% wide on the 05th, against a 2% stop. The owner chose a free entry spread guard now (dk-29a8a33c). The guard denies an entry when the bid/ask spread is too large relative to the stop. It applies on any feed, because real spreads also widen after news. Live IEX remains the feed. Phase 1 recording and replay use free historical SIP (older than 15 min). The $99/mo Algo Trader Plus live SIP is re-decided before Phase 4 freezes limits, consistent with the 2026-11-02 "no SIP until promising" row. Rejected: paying for SIP now, since no evaluated trading happens before Phase 4. Also rejected: raising quote_seconds, which admits stale prices and fixes nothing about spread width.
+
 ## 2026-11-04 - Partial fills re-protect; polling is budgeted
 
 Plan section 3 allows "attach compatible protection or flatten" after a partial entry. Flatten alone
