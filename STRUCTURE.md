@@ -69,7 +69,7 @@ Accounting consumes fills; experiments/reporting consume the audited record.
 Policy belongs in its responsibility module, never app/CLI or PowerShell.
 The CLI assembles the executor. Alpaca is accessed only through `broker/`; the read-only
 order-update thread sends data to a bounded queue, and the writer alone persists it.
-`runtime/supervisor.py` owns the account-scoped Windows mutex and foreground loop.
+`runtime/supervisor.py` owns the account-scoped Windows mutex and foreground loop. `runtime/paper_check.py` holds the paper-check protection watch and close flat-wait.
 `storage/migrations/001_core.sql` ships in the wheel. `tests/unit/fakes.py` models broker
 acceptance, delayed cancellation and fills independently; network calls fail in tests.
 Keep files below about 800 lines. Root files are configuration/documentation only.

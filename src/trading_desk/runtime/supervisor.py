@@ -64,13 +64,18 @@ def run(
     once: bool = False,
     updates: Callable[[], list[Order]] = list,
     sleep: Callable[[float], None] = time.sleep,
+    until: Callable[[], bool] | None = None,
+    deadline: datetime | None = None,
 ) -> None:
+    """Supervise until stopped; `until` ends it after a completed tick, `deadline` is FAILED."""
     stop = state / "stop.request"
     stop.unlink(missing_ok=True)
     limited = 0  # consecutive HTTP 429 ticks
     try:
         while not stop.exists():
             now = datetime.now(UTC)
+            if deadline is not None and now >= deadline:
+                raise RuntimeError("supervision deadline reached before the goal was met")
             try:
                 for order in updates():
                     executor.ingest_update(order)
@@ -90,7 +95,7 @@ def run(
                 continue
             limited = 0
             executor.store.set("heartbeat", now.isoformat())
-            if once:
+            if once or (until is not None and until()):
                 return
             sleep(executor.poll_interval())
     finally:

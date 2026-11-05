@@ -106,3 +106,4 @@ Reconfirm entitlements and broker rules when implementing connectivity.
   allowance.
 
 _Living doc — refresh with /project-docs when it drifts._
+- **`paper-check --submit` and `close` wait on the broker (2026-11-05 live run):** the check used to supervise forever after entry (hung 30 min, no output). It now passes `ProtectionWatch` as the supervisor's `until` and a 5-minute `deadline` (`runtime/paper_check.py`); it exits 0 when protected or unfilled-and-flat, FAILED on kill/timeout, and leaves the protected position at the broker. `close` used to read positions immediately, so a market sell filling ~1 s later reported "flatten pending"; `await_flat` now refreshes for up to 30 s with 429 backoff. `Executor.view` holds the latest refresh's positions and flattened orders so these waits cost no extra requests.

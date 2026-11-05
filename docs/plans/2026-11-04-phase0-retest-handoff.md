@@ -50,10 +50,12 @@ All are proven by unit tests only (147 pass). None is proven against the live pa
    stock whose IEX quote is tight and fresh. Explain the choice plainly to the owner, who is not a
    trader.
 3. Run `scripts/owner/Test-PaperBroker.ps1 -EnvFile config/paper.env.example -Submit -Symbol X -NewsId N -Category C -ConfirmNumeric`
-   in the background and watch its output.
+   in the background and watch its output. It now exits by itself once protection is confirmed
+   (or the entry expires unfilled), printing the protected qty, average price, stop and take-profit.
 4. After the fill, use `legs.py` to confirm protection stayed live: the bracket legs, or the OCO after
    a partial fill. On any failure, snapshot `state/desk.sqlite3` and the run log first, then diagnose.
-5. On success, stop supervision with `Stop-Desk.ps1` or `Invoke-Close.ps1`, confirm the account is
+5. On success the check has already exited with protection left at the broker. Run
+   `Invoke-Close.ps1` (it waits up to 30 s for the sell to fill), confirm the account is
    flat, and close dk-10d5bdfe with an evidence record: SHA, symptom, before and after, and the live
    result.
 

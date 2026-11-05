@@ -15,6 +15,7 @@ from trading_desk.config.settings import load_settings
 from trading_desk.contracts.decisions import Proposal
 from trading_desk.runtime.health import status
 from trading_desk.runtime.logging import configure
+from trading_desk.runtime.paper_check import PROTECTION_TIMEOUT_SECONDS, ProtectionWatch, await_flat
 from trading_desk.runtime.supervisor import run
 
 
@@ -78,8 +79,7 @@ def main() -> int:
                     executor.kill("owner flatten", now)
                     for position in broker.positions():
                         executor.reduce(position.symbol, now)
-                    executor.refresh(datetime.now(UTC))
-                    if broker.positions():
+                    if not await_flat(executor):
                         raise ValueError(
                             "flatten pending; run start to supervise until confirmed flat"
                         )
@@ -104,7 +104,7 @@ def main() -> int:
                         )
                         event = executor.events.admit(event)
                         now = datetime.now(UTC)
-                        executor.enter(
+                        entry = executor.enter(
                             Proposal(
                                 correlation_id=event.event_id,
                                 proposal_id="diagnostic-" + event.event_id + "-" + args.symbol,
@@ -115,11 +115,19 @@ def main() -> int:
                             now,
                         )
                         broker.updates.start()
+                        print(f"Submitted {args.symbol} entry; waiting for protection", flush=True)
+                        watch = ProtectionWatch(
+                            executor, entry.intent_id, lambda m: print(m, flush=True)
+                        )
                         run(
                             executor,
                             root / "state",
                             updates=lambda: [translate(u.order) for u in broker.updates.drain()],
+                            until=watch,
+                            deadline=datetime.now(UTC)
+                            + timedelta(seconds=PROTECTION_TIMEOUT_SECONDS),
                         )
+                        print(watch.message, flush=True)
                     print("Paper identity, clock/calendar, IEX quote and news REST reads OK")
         return 0
     except (ValueError, RuntimeError) as exc:

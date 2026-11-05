@@ -42,11 +42,18 @@ class Executor:
         self.store.set("ready", "0")
         self._account: Account | None = None
         self._sessions: dict[date, list[Session]] = {}
+        # Positions and flattened orders from the latest refresh, for supervisors and owner
+        # commands that must judge broker state without paying for a second read.
+        self.view: tuple[list[Position], list[Order]] = ([], [])
 
     def refresh(self, now: datetime) -> tuple[list[Position], list[Order], list[str]]:
         require_aware(now)
         self._account = self.broker.account()  # one account read per refresh, shared with tick
-        return reconcile(self.store, self.broker, self.settings, now, self._account)
+        positions, orders, problems = reconcile(
+            self.store, self.broker, self.settings, now, self._account
+        )
+        self.view = (positions, orders)
+        return positions, orders, problems
 
     def kill(self, reason: str, now: datetime) -> None:
         self.store.set("kill", reason or "owner kill")  # persist before any fallible I/O

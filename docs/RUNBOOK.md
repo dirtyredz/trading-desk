@@ -39,8 +39,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/owner/Invoke-Close.p
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/owner/Start-Desk.ps1 -EnvFile .env
 ```
 
-Close latches kill, cancels/reconciles orders and requests market reductions. If fills or
-cancellation remain pending it returns FAILED; Start continues supervision. A healthy
+Close latches kill, cancels/reconciles orders and requests market reductions, then polls
+broker positions for up to 30 s (honoring 429 backoff) until flat. If fills or
+cancellation remain pending at that bound it returns FAILED; Start continues supervision. A healthy
 HTTP acknowledgment is not flatness. Inspect broker positions and status; any close breach
 remains recorded. After confirmed recovery, stop the service and explicitly reset:
 

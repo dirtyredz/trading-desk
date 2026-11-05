@@ -70,7 +70,11 @@ entry window (replace the example ID and symbol):
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/owner/Test-PaperBroker.ps1 -EnvFile .env -Submit -Symbol AAPL -NewsId REAL_NEWS_ID -Category earnings -ConfirmNumeric
 ```
 
-This uses the normal executor caps and enters foreground supervision until stopped.
+This uses the normal executor caps and supervises only until the entry is settled: it exits 0
+once the fill is protected (bracket legs, or the replacement OCO after a partial fill), printing
+symbol, filled quantity, average price, stop and take-profit and leaving the broker-side
+protection in place; it also exits 0 flat if the entry expires unfilled. A protection failure,
+kill, or no result within 5 minutes prints FAILED with a nonzero exit.
 The article is fetched from Alpaca, not supplied as trusted local text. Numeric/category
 attestation is an explicit owner diagnostic step until Phase 1 parsing exists. All Phase 0
 records carry `run_id=diagnostic` and are excluded from the later experiment.
