@@ -73,3 +73,4 @@ For intraday positions, stop entries 45 minutes before the actual session close,
 - **Integrated check:** passed live on paper. Fast gate on main: ruff, mypy, 156 pytest pass.
 - **Not proven live:** the replacement OCO after a partial fill that misses the 5 s deadline (fb9c2e8). The UBER partial fills completed within 4 s, so that path is covered by unit tests only.
 - **Evidence (ignored):** .tmp/uber-20261105/, .tmp/visa-20261105/ (DB snapshot + run logs), .tmp/incident-amgn-20261104/, .tmp/incident-amd-20261104/.
+- **Post-refactor re-check (2026-11-05 13:50 CST, main a6c62c2, after the structure refactor):** Test-PaperBroker -Submit SO, news 62913904 (Southern raises FY2026 adj EPS guidance to $4.70 vs $4.59 est, guidance). Filled; the desk reported protected and exited OK in 16 s. Broker read: take-profit NEW, stop HELD. Invoke-Close returned OK. Account flat, 0 open orders, equity (redacted). Evidence: .tmp/so-20261105/.
