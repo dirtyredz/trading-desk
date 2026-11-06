@@ -11,10 +11,8 @@ from datetime import datetime, timedelta
 from trading_desk.contracts.execution import Order, Position, Session
 from trading_desk.contracts.market_data import MarketObservation
 from trading_desk.contracts.watchers import CalendarSnapshot, DailyPlan, Trigger
+from trading_desk.signals.stores import JournalConsumer, UnitOfWork, WatcherLedger
 from trading_desk.signals.watchers import levels, market_moves, positions, schedule
-from trading_desk.storage.database import Database
-from trading_desk.storage.ingestion.ingestion_store import IngestionStore
-from trading_desk.storage.signals.watcher_store import WatcherStore
 
 CONSUMER = "watcher:market"
 BATCH = 500
@@ -23,9 +21,9 @@ BATCH = 500
 class Watchers:
     def __init__(
         self,
-        db: Database,
-        journal: IngestionStore,
-        store: WatcherStore,
+        db: UnitOfWork,
+        journal: JournalConsumer,
+        store: WatcherLedger,
         run_id: str,
         plan: DailyPlan | None = None,
         calendar: CalendarSnapshot | None = None,

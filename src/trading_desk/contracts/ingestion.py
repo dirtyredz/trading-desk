@@ -1,22 +1,13 @@
-"""Source envelopes, feed recovery state and gaps. Every time is observed, never inferred."""
+"""Source envelopes, journal rows, feed recovery state and gaps. Times are observed."""
 
-import re
-from typing import Annotated, Literal
+from dataclasses import dataclass
+from datetime import datetime
+from typing import Literal
 
-from pydantic import AfterValidator, AwareDatetime, Field
+from pydantic import AwareDatetime, Field
 
+from trading_desk.contracts.content import Sha256
 from trading_desk.contracts.events import Record, RunRecord
-
-SHA256 = re.compile(r"^[0-9a-f]{64}$")
-
-
-def _digest(value: str) -> str:
-    if not SHA256.match(value):
-        raise ValueError("expected a lowercase sha256 hex digest")
-    return value
-
-
-Sha256 = Annotated[str, AfterValidator(_digest)]
 
 
 class EventEnvelope(RunRecord):
@@ -81,3 +72,28 @@ class FeedGap(Record):
     ended_at: AwareDatetime | None = None
     recovery: str | None = None
     unresolved: str | None = None
+
+
+@dataclass(frozen=True)
+class Appended:
+    seq: int
+    new: bool  # False: this identity was already durable (a duplicate receipt)
+
+
+@dataclass(frozen=True)
+class Observation:
+    """One durable journal row, in append order."""
+
+    seq: int
+    event_id: str
+    kind: str
+    run_id: str
+    correlation_id: str
+    source: str
+    feed: str
+    event_at: datetime
+    received_at: datetime
+    written_at: datetime
+    payload_hash: str
+    raw_hash: str | None
+    payload: str

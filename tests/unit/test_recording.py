@@ -11,10 +11,13 @@ from tests.unit.fakes import NOW, Rig
 from tests.unit.ingestion_fakes import RUN, article, quote
 from trading_desk.contracts.execution import Session
 from trading_desk.contracts.market_data import MarketObservation
-from trading_desk.evaluation.replay.recorder import EVENTS, SIP, Recorder, verify
+from trading_desk.evaluation.replay.artifacts import EVENTS, SIP, verify
+from trading_desk.evaluation.replay.enrichment import enrich
+from trading_desk.evaluation.replay.recorder import Recorder
 from trading_desk.evaluation.replay.recording_broker import RecordingBroker
 from trading_desk.runtime.supervisor import run
 from trading_desk.storage.ingestion.blob_store import BlobStore
+from trading_desk.storage.ingestion.feed_store import FeedStore
 from trading_desk.storage.ingestion.ingestion_store import IngestionStore
 from trading_desk.storage.recording_store import RecordingStore
 
@@ -24,7 +27,9 @@ class Capture:
         self.rig = rig
         self.journal = IngestionStore(rig.db, BlobStore(rig.root / "blobs"))
         self.store = RecordingStore(rig.db)
-        self.recorder = Recorder(rig.db, self.store, self.journal, rig.root / "recordings")
+        self.recorder = Recorder(
+            rig.db, self.store, self.journal, FeedStore(rig.db), rig.root / "recordings"
+        )
 
     def start(self, at: datetime = NOW) -> str:
         return self.recorder.start(NOW.date(), {"paper.toml": "x"}, at).capture_id
@@ -136,7 +141,7 @@ def test_sip_enrichment_waits_and_never_rewrites_the_timeline(rig: Rig) -> None:
     capture.journal.append_market(quote("AAA", NOW), NOW + timedelta(seconds=1))
     history = History()
     early = SESSION.closes + timedelta(minutes=15)
-    assert capture.recorder.enrich(history, ["AAA"], SESSION, early).startswith("not yet")
+    assert enrich(capture.journal, history, ["AAA"], SESSION, early).startswith("not yet")
     assert history.calls == 0
     session = capture.store.capture(capture_id)
     assert session is not None
@@ -144,7 +149,7 @@ def test_sip_enrichment_waits_and_never_rewrites_the_timeline(rig: Rig) -> None:
     assert not before.complete and before.status == "capturing"
     events_before = (Path(session.directory) / EVENTS).read_bytes()
     late = early + timedelta(seconds=1)
-    assert capture.recorder.enrich(history, ["AAA", "SPY"], SESSION, late) == (
+    assert enrich(capture.journal, history, ["AAA", "SPY"], SESSION, late) == (
         "complete: 2 bars for 2 symbols"
     )
     manifest = capture.recorder.finalize(session, late, {"sip": "complete"})

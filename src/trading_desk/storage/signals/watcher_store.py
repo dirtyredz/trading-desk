@@ -4,14 +4,13 @@ No method commits on its own: a watcher's state, its journal checkpoint and the 
 produced commit in the caller's transaction, so a crash replays the step whole or not at all.
 """
 
-import hashlib
 import json
 from datetime import datetime
 from typing import Any
 
+from trading_desk.contracts.content import IntegrityError, content_hash
 from trading_desk.contracts.watchers import ScheduleSlot, Trigger
 from trading_desk.storage.database import Database
-from trading_desk.storage.ingestion.ingestion_store import IntegrityError
 
 
 class StateConflict(ValueError):
@@ -45,7 +44,7 @@ class WatcherStore:
     def emit(self, trigger: Trigger) -> bool:
         """Add to the outbox once; the same ID with other content is an integrity error."""
         payload = trigger.model_dump_json()
-        digest = hashlib.sha256(payload.encode()).hexdigest()
+        digest = content_hash(payload)
         row = self.db.connection.execute(
             "SELECT payload_hash FROM trigger_outbox WHERE trigger_id=?", (trigger.trigger_id,)
         ).fetchone()
@@ -128,7 +127,7 @@ class WatcherStore:
         at: datetime,
     ) -> str:
         """Immutable copy of an owner input with its provenance; returns its content ID."""
-        snapshot_id = f"{kind}-" + hashlib.sha256(payload.encode()).hexdigest()
+        snapshot_id = f"{kind}-" + content_hash(payload)
         self.db.connection.execute(
             "INSERT OR IGNORE INTO input_snapshots VALUES (?,?,?,?,?,?,?,?)",
             (

@@ -1,4 +1,8 @@
-"""Narrow ingestion seams: what signals/ and runtime/ may ask of the news and market feeds."""
+"""Feed seams: names, stream signals, news pages and the provider protocols.
+
+What signals/, runtime/ and evaluation/ may ask of the news and market feeds, kept free of
+the Alpaca SDK; broker/feeds/ implements the protocols.
+"""
 
 from collections.abc import Iterable
 from dataclasses import dataclass
@@ -8,7 +12,14 @@ from typing import Literal, Protocol
 from trading_desk.contracts.ingestion import EventEnvelope
 from trading_desk.contracts.market_data import MarketObservation
 
+NEWS_FEED = "alpaca-news"
+MARKET_FEED = "iex-stream"  # feed name for gap records; IEX is the only live market feed
+
 Article = tuple[EventEnvelope, bytes]  # envelope plus the exact raw payload it was built from
+
+
+class BudgetDeferred(RuntimeError):
+    """Background work was refused before sending; its durable continuation stays valid."""
 
 
 class TokenExpired(RuntimeError):

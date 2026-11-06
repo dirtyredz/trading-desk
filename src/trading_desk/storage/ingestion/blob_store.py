@@ -8,7 +8,7 @@ import hashlib
 import os
 from pathlib import Path
 
-from trading_desk.contracts.ingestion import SHA256
+from trading_desk.contracts.content import SHA256
 
 
 class BlobError(ValueError):

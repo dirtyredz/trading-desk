@@ -111,6 +111,11 @@ Reconfirm entitlements and broker rules when implementing connectivity.
   the golden: rerun `python -m tests.unit.synthetic_day tests/fixtures/scenarios` and review the
   diff of `expected.json`. Fixture files are `-text` in `.gitattributes` so hashes survive
   Windows checkouts.
+- **Two JSON forms are hashed, on purpose:** news `content_hash`/`raw_hash` use
+  `canonical_json(..., spaced=True)` (the `json.dumps` default separators they were first
+  stored with); recordings and fixture lines use the compact form. Switching either changes
+  stored hashes, so dedupe against existing rows or fixtures would fail.
+  `test_content_identity.py` pins both.
 - **Replay output must be new:** `replay --output` refuses a non-empty directory; every run
   gets its own scratch database.
 - **Older code on a migrated database:** Phase 0 code still opens a database with 002+ tables

@@ -3,6 +3,23 @@
 Accepted design, pending implementation. Sources: [plan](plans/2026-11-02-build-plan.md)
 and [review §7](research/2026-11-02-architecture-soundness.md#7-top-changes-ranked-by-impact).
 
+## 2026-11-06 - signals depends on contracts only; one content-hash implementation
+
+Chosen: `signals/` imports `contracts/` and `config/` only. Consumers declare what they need as
+narrow protocols in `signals/stores.py`; `runtime/` (and replay) wires the concrete `storage/`
+stores, which satisfy them structurally. The feed seams that were in `broker/feeds/ingestion.py`
+(feed names, `BudgetDeferred`, `TokenExpired`, stream signals, pages, provider protocols) and
+the journal/budget value types (`Observation`, `Appended`, `Usage`) moved into `contracts/`, so
+importing a signal module never loads the Alpaca SDK or SQLite stores. A guard test enforces
+it. Canonical JSON and content hashing have one implementation (`contracts/content.py`); its
+`spaced` form preserves the news hashes already stored. Recording splits into the artifact
+format (`artifacts.py`), SIP enrichment (`enrichment.py`) and capture lifecycle/export
+(`recorder.py`); journal and gap export/restore belong to `IngestionStore` and `FeedStore`, so
+`RecordingStore` writes only capture tables plus the logical-state dump/restore. Rejected:
+protocols beside each concrete store (signals would still import storage), one protocol per
+consumer file (three copies of the unit-of-work seam), and normalising news hashes to the
+compact form (would break dedupe against stored revisions).
+
 ## 2026-11-06 - Replay drives the real supervisor in virtual time
 
 Chosen: replay reuses `supervisor.run`, the executor and `build_pipeline` with a recorded

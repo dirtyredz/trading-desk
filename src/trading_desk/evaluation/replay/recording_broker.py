@@ -5,7 +5,6 @@ status and secret-redacted text (`describe_error`), then re-raised unchanged. No
 sees credentials: the inner adapter owns them and its requests are never captured.
 """
 
-import json
 from collections.abc import Callable
 from datetime import date, datetime
 from typing import Any
@@ -14,14 +13,11 @@ from pydantic import BaseModel
 
 from trading_desk.broker.base import Broker
 from trading_desk.broker.errors import describe_error
+from trading_desk.contracts.content import canonical_json
 from trading_desk.contracts.decisions import Quote
 from trading_desk.contracts.execution import Account, Intent, Order, Position, Session
 
 Sink = Callable[[str, str, datetime, datetime, str, str], None]
-
-
-def canonical(value: Any) -> str:
-    return json.dumps(value, sort_keys=True, separators=(",", ":"))
 
 
 def encode(value: Any) -> Any:
@@ -36,7 +32,7 @@ def encode(value: Any) -> Any:
 
 def failure(exc: Exception) -> str:
     status = getattr(exc, "status_code", None)
-    return canonical(
+    return canonical_json(
         {
             "type": type(exc).__name__,
             "status": status if isinstance(status, int) else None,
@@ -56,15 +52,17 @@ class RecordingBroker:
         try:
             result = run()
         except Exception as exc:
-            self.sink(operation, canonical(arguments), invoked, self.clock(), "error", failure(exc))
+            self.sink(
+                operation, canonical_json(arguments), invoked, self.clock(), "error", failure(exc)
+            )
             raise
         self.sink(
             operation,
-            canonical(arguments),
+            canonical_json(arguments),
             invoked,
             self.clock(),
             "result",
-            canonical(encode(result)),
+            canonical_json(encode(result)),
         )
         return result
 

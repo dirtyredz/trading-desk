@@ -21,13 +21,10 @@ from trading_desk.config.gates import load_gates
 from trading_desk.config.ingestion import IngestionPolicy, load_ingestion
 from trading_desk.config.strategy import load_strategy
 from trading_desk.contracts.recording import CaptureSession, Manifest
+from trading_desk.evaluation.replay.artifacts import config_hashes, write_atomic
+from trading_desk.evaluation.replay.enrichment import enrich
 from trading_desk.evaluation.replay.latency import summarize
-from trading_desk.evaluation.replay.recorder import (
-    Recorder,
-    config_hashes,
-    touches,
-    write_atomic,
-)
+from trading_desk.evaluation.replay.recorder import Recorder
 from trading_desk.evaluation.replay.recording_broker import RecordingBroker
 from trading_desk.runtime.assembly import Desk
 from trading_desk.runtime.ingestion import Ingestion
@@ -50,7 +47,8 @@ def _recorder(desk: Desk) -> tuple[Recorder, IngestionStore, RecordingStore]:
     state = desk.root / "state"
     journal = IngestionStore(desk.db, BlobStore(state / "blobs"))
     recordings = RecordingStore(desk.db)
-    return Recorder(desk.db, recordings, journal, state / "recordings"), journal, recordings
+    recorder = Recorder(desk.db, recordings, journal, FeedStore(desk.db), state / "recordings")
+    return recorder, journal, recordings
 
 
 def _lane(desk: Desk, policy: IngestionPolicy) -> BackgroundLane:
@@ -108,7 +106,7 @@ def record_day(
     ingestion = Ingestion(
         desk.db,
         journal,
-        FeedStore(desk.db),
+        recorder.feeds,
         policy,
         AlpacaNews(key, secret, _lane(desk, policy), run_id, policy.page_size),
         NewsStream(key, secret, run_id, policy.queue_size),
@@ -177,21 +175,21 @@ def finalize(desk: Desk, directory: Path, clock: Callable[[], datetime] = _utc_n
     if session is None:
         raise ValueError(f"{capture.session} was not an exchange session")
     policy = load_ingestion(desk.root)
-    rows = recordings.observations(capture.start_seq, None)
+    rows = journal.rows(capture.start_seq, None)
     symbols = {json.loads(r["payload"])["symbol"] for r in rows if r["kind"] == "market"} | {
         policy.index_symbol
     }
     key, secret = desk.secrets.key.get_secret_value(), desk.secrets.secret.get_secret_value()
     history = AlpacaMarketData(key, secret, _lane(desk, policy), f"capture:{capture.capture_id}")
     try:
-        sip = recorder.enrich(history, symbols, session, clock())
+        sip = enrich(journal, history, symbols, session, clock())
     finally:
         history.close()
     omitted = desk.store.get("subscription_omitted", "not recorded")
     manifest = recorder.finalize(capture, clock(), {"sip": sip, "subscription_omitted": omitted})
     report = summarize(
-        [r for r in recordings.observations(capture.start_seq, manifest.end_seq)],
-        [g for g in recordings.gaps() if touches(g, capture.started_at)],
+        journal.rows(capture.start_seq, manifest.end_seq),
+        recorder.gaps(capture),
         json.loads(desk.store.get("rest_budget", "{}")) or None,
         omitted,
     )

@@ -8,9 +8,14 @@ import pytest
 
 from tests.unit.fakes import NOW, Rig
 from tests.unit.ingestion_fakes import article
-from trading_desk.broker.feeds.ingestion import Article, NewsPage, StreamSignal, TokenExpired
-from trading_desk.broker.throttle import BudgetDeferred
 from trading_desk.config.ingestion import IngestionPolicy
+from trading_desk.contracts.feeds import (
+    Article,
+    BudgetDeferred,
+    NewsPage,
+    StreamSignal,
+    TokenExpired,
+)
 from trading_desk.runtime.ingestion import Ingestion
 from trading_desk.signals.data.news import FetchResult, NewsRecovery
 from trading_desk.storage.ingestion.blob_store import BlobStore

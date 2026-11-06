@@ -13,10 +13,10 @@ from queue import Empty, Full, Queue
 from threading import Thread
 
 from trading_desk.broker.errors import describe_error
-from trading_desk.broker.feeds.ingestion import Article, MarketStream, NewsHistory, Stream
-from trading_desk.broker.feeds.market_stream import FEED as MARKET_FEED
 from trading_desk.broker.feeds.stream_thread import utc_now
 from trading_desk.config.ingestion import IngestionPolicy
+from trading_desk.contracts.content import IntegrityError
+from trading_desk.contracts.feeds import MARKET_FEED, Article, MarketStream, NewsHistory, Stream
 from trading_desk.contracts.market_data import MarketObservation
 from trading_desk.signals.data.freshness import Readiness, readiness
 from trading_desk.signals.data.news import FetchRequest, FetchResult, NewsRecovery
@@ -24,7 +24,7 @@ from trading_desk.signals.data.subscriptions import Selection, changes, select
 from trading_desk.storage.database import Database
 from trading_desk.storage.ingestion.blob_store import BlobError
 from trading_desk.storage.ingestion.feed_store import FeedStore
-from trading_desk.storage.ingestion.ingestion_store import IngestionStore, IntegrityError
+from trading_desk.storage.ingestion.ingestion_store import IngestionStore
 
 PERSISTENCE_ERRORS = (sqlite3.Error, OSError, BlobError)
 

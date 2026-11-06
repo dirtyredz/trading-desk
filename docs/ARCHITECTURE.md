@@ -196,7 +196,7 @@ FOMC cutoff. Nothing in Phase 1 proposes automatically.
 
 `signals/gates/deduplication` turns an eligible opportunity into a `primary_news` job request
 keyed by story cohort (one job per story and session, whatever the revisions), with a 60-min
-per-symbol cooldown; triggers use their trigger ID (slice 6). `storage/gate_store.offer`
+per-symbol cooldown; triggers use their trigger ID (slice 6). `storage/signals/gate_store.offer`
 commits dedupe acceptance, job and cooldown in one unit, or records the suppression with its
 source and reason. Priority (`priority.RANK`): held positions, primary news, schedules, audits;
 ties by due time, then creation sequence. Protective and reconciliation work never enters the
@@ -262,7 +262,9 @@ REST budget counters are published each cycle. Nothing proposes entries.
 
 `record-day --finalize DIR` runs after the close plus more than 15 minutes: historical SIP
 bars for every observed symbol (and SPY) are appended as `enrichment` with their actual
-retrieval time (unavailable entitlement is reported, not substituted), then the export writes
+retrieval time (`evaluation/replay/enrichment.enrich`; unavailable entitlement is reported,
+not substituted), then the export (journal rows from `IngestionStore.rows`, gaps touching the
+capture from `FeedStore.gap_rows`, in the format owned by `evaluation/replay/artifacts.py`) writes
 `events.jsonl` (live observations by durable sequence, plus gap records), `broker.jsonl`,
 `sip-enrichment.jsonl`, `payloads/<sha256>` and finally `manifest.json` (schema/code/lock/config
 hashes, feeds, coverage, artifact hashes). Every hash is re-verified; the capture is marked
@@ -280,7 +282,9 @@ loading. `evaluation/replay/fixture.load_fixture` verifies every manifest hash (
 newer schema); labelled `overlays/<label>.jsonl` add synthetic observations without editing the
 capture. `runner.replay` refuses outbound sockets, needs a new or empty scratch directory
 (default `state/replays/<capture>-<time>/`, never the live database), restores
-`initial-state.json`, reserves the journal sequence at the boundary, and splits the recorded
+`initial-state.json`, reserves the journal sequence at the boundary
+(`IngestionStore.continue_after`; inputs are re-journaled by `IngestionStore.restore` and
+`FeedStore.restore_gap`), and splits the recorded
 markers into process lifetimes at `restart`. Each lifetime gets a fresh `Executor` over a
 `RecordedBroker` (responses matched by operation, canonical arguments and occurrence; an
 unrecorded call raises `ReplayMismatch`, a recorded failure is re-raised with its HTTP status)
@@ -325,6 +329,20 @@ fsynced hash-addressed files under `state/blobs/` written before their row commi
 `MarketObservation` labels feed (IEX/SIP), purpose (live/enrichment) and event, acquisition
 and availability times; SIP is enrichment only and must be strictly older than 15 minutes,
 and only a live IEX quote converts to the executor's `Quote`.
+
+Content identity: every stored `payload_hash`, `content_hash` and content ID, and the canonical
+JSON of recorded calls and fixture lines, comes from `contracts/content.py` (`canonical_json`,
+`content_hash`); `IntegrityError` (same identity, different content) lives there too. News
+content and raw-payload hashes keep their original spaced JSON form (`spaced=True`) so dedupe
+against stored revisions still matches. Artifact byte hashes live in
+`evaluation/replay/artifacts.py`.
+
+Layer direction: `signals/` imports `contracts/` and `config/` only. Its consumers take the
+narrow store protocols in `signals/stores.py` (unit of work, journal consumer, feed ledger,
+opportunity/watcher/budget ledgers) and the feed seams in `contracts/feeds.py` (feed names,
+`BudgetDeferred`, `TokenExpired`, stream signals, provider protocols); `runtime/` wires the
+concrete `storage/` stores and `broker/feeds/` adapters. `tests/unit/test_dependency_direction.py`
+guards it.
 
 Request budget: one thread-safe `broker/throttle.py` `RequestBudget` per process (150 requests
 per minute, created in `runtime/assembly.py`) is shared by the trading, news and market-data

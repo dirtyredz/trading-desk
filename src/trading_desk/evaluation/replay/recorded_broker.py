@@ -13,10 +13,11 @@ from typing import Any
 
 from pydantic import TypeAdapter
 
+from trading_desk.contracts.content import canonical_json
 from trading_desk.contracts.decisions import Quote
 from trading_desk.contracts.execution import Account, Intent, Order, Position, Session
 from trading_desk.contracts.recording import BrokerCall
-from trading_desk.evaluation.replay.recording_broker import canonical, encode
+from trading_desk.evaluation.replay.recording_broker import encode
 
 
 class ReplayMismatch(RuntimeError):
@@ -41,7 +42,7 @@ class RecordedBroker:
         self.served = 0
 
     def _play(self, operation: str, arguments: dict[str, Any]) -> Any:
-        key = (operation, canonical(arguments))
+        key = (operation, canonical_json(arguments))
         queue = self.queues.get(key)
         if not queue:
             raise ReplayMismatch(f"no recorded response for {operation} {key[1]}")

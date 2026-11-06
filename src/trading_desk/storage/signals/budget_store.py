@@ -6,27 +6,13 @@ is held, so concurrent connections cannot both pass a cap. Operation and attempt
 reserve/dispatch/settle/release idempotent. Never call these inside another transaction.
 """
 
-from collections.abc import Callable
-from dataclasses import dataclass, field
 from datetime import datetime
 from decimal import Decimal
 
+from trading_desk.contracts.content import IntegrityError
 from trading_desk.contracts.events import session_day
-from trading_desk.contracts.gates import BudgetKind, Reservation
+from trading_desk.contracts.gates import AdmissionCheck, BudgetKind, Reservation, Usage
 from trading_desk.storage.database import Database
-from trading_desk.storage.ingestion.ingestion_store import IntegrityError
-
-
-@dataclass(frozen=True)
-class Usage:
-    day_cost: Decimal = Decimal(0)
-    month_cost: Decimal = Decimal(0)
-    day_counts: dict[str, int] = field(default_factory=dict)
-    day_requests: int = 0
-    overspent: bool = False
-
-
-Check = Callable[[Usage], str | None]
 
 
 class HeldReservation(ValueError):
@@ -108,7 +94,12 @@ class BudgetStore:
         )
 
     def reserve(
-        self, operation_id: str, kind: BudgetKind, cost: Decimal, now: datetime, check: Check
+        self,
+        operation_id: str,
+        kind: BudgetKind,
+        cost: Decimal,
+        now: datetime,
+        check: AdmissionCheck,
     ) -> Reservation | str:
         """The reservation, or the refusal reason; repeating an operation returns its row."""
         day, month = buckets(now)
@@ -139,7 +130,7 @@ class BudgetStore:
         return reservation
 
     def dispatch(
-        self, operation_id: str, attempt_id: str, now: datetime, check: Check
+        self, operation_id: str, attempt_id: str, now: datetime, check: AdmissionCheck
     ) -> str | None:
         """Record one provider attempt (each retry is its own); None when allowed."""
         day, _ = buckets(now)

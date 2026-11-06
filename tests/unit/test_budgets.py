@@ -9,10 +9,10 @@ import pytest
 
 from tests.unit.fakes import NOW
 from trading_desk.config.gates import BudgetPolicy
+from trading_desk.contracts.content import IntegrityError
 from trading_desk.contracts.gates import Reservation
 from trading_desk.signals.gates.budget import Budgets
 from trading_desk.storage.database import Database
-from trading_desk.storage.ingestion.ingestion_store import IntegrityError
 from trading_desk.storage.signals.budget_store import BudgetStore, HeldReservation
 
 D = Decimal
@@ -54,6 +54,7 @@ def test_settlement_is_idempotent_and_overspend_blocks(budgets: Budgets) -> None
         budgets.settle("r1", D("0.50"), NOW)
     budgets.reserve("r2", "research", D(1), NOW)
     budgets.settle("r2", D("1.50"), NOW)  # actual beats reservation: recorded, not clamped
+    assert isinstance(budgets.store, BudgetStore)
     assert budgets.store.overspends() == [("r2", D(1), D("1.50"))]
     assert budgets.reserve("r3", "audit", D("0.01"), NOW) == "recorded overspend blocks admission"
     assert budgets.store.usage(NOW).day_cost == D("1.90")
@@ -79,6 +80,7 @@ def test_every_attempt_takes_a_request(tmp_path: Path) -> None:
     assert budgets.dispatch("r1", "r1#1", NOW) is None  # the same attempt, recorded once
     assert budgets.dispatch("r1", "r1#2", NOW) is None  # a retry is its own request
     assert budgets.dispatch("r1", "r1#3", NOW) == "daily provider request cap 2"
+    assert isinstance(budgets.store, BudgetStore)
     assert budgets.store.get("r1").attempts == 2  # type: ignore[union-attr]
     db.close()
 

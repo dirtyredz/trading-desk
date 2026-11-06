@@ -4,16 +4,11 @@ Re-storing identical content is a no-op (a restarted consumer re-evaluates safel
 identity with different content is an integrity error, never an overwrite.
 """
 
-import hashlib
 from datetime import datetime
 
+from trading_desk.contracts.content import IntegrityError, content_hash
 from trading_desk.contracts.opportunities import NewsFacts, Opportunity, OpportunityDisposition
 from trading_desk.storage.database import Database
-from trading_desk.storage.ingestion.ingestion_store import IntegrityError
-
-
-def _hash(payload: str) -> str:
-    return hashlib.sha256(payload.encode()).hexdigest()
 
 
 class OpportunityStore:
@@ -29,7 +24,7 @@ class OpportunityStore:
                 (facts.event_id, facts.parser_version),
             ).fetchone()
             if row:
-                if row[0] != _hash(payload):
+                if row[0] != content_hash(payload):
                     raise IntegrityError(f"facts for {facts.event_id} changed")
                 return False
             self.db.connection.execute(
@@ -39,7 +34,7 @@ class OpportunityStore:
                     facts.parser_version,
                     facts.observation_seq,
                     facts.category,
-                    _hash(payload),
+                    content_hash(payload),
                     payload,
                 ),
             )
@@ -61,7 +56,7 @@ class OpportunityStore:
                 (opportunity.opportunity_id,),
             ).fetchone()
             if row:
-                if row[0] != _hash(payload):
+                if row[0] != content_hash(payload):
                     raise IntegrityError(f"opportunity {opportunity.opportunity_id} changed")
                 return False
             o = opportunity
@@ -80,7 +75,7 @@ class OpportunityStore:
                     o.expires_at.isoformat() if o.expires_at else None,
                     o.observation_cutoff.isoformat(),
                     o.config_hash,
-                    _hash(payload),
+                    content_hash(payload),
                     payload,
                 ),
             )

@@ -5,22 +5,20 @@ together, so a crash re-evaluates at most that revision (identical results are n
 Evaluation sees only what was durable when the revision was written (its observation cutoff).
 """
 
-import hashlib
 from collections.abc import Callable
 from datetime import date, datetime, timedelta
 
-from trading_desk.broker.feeds.news import FEED as NEWS_FEED
 from trading_desk.config.settings import Settings
 from trading_desk.config.strategy import StrategyPolicy
+from trading_desk.contracts.content import content_hash
 from trading_desk.contracts.events import session_day
 from trading_desk.contracts.execution import Session
+from trading_desk.contracts.feeds import NEWS_FEED
+from trading_desk.contracts.ingestion import Observation
 from trading_desk.contracts.opportunities import Opportunity
+from trading_desk.signals.stores import GapReader, NewsJournal, OpportunityLedger, UnitOfWork
 from trading_desk.signals.strategy.eligibility import authority_reasons, multi_day_allowed, timing
 from trading_desk.signals.strategy.news_facts import parse
-from trading_desk.storage.database import Database
-from trading_desk.storage.ingestion.feed_store import FeedStore
-from trading_desk.storage.ingestion.ingestion_store import IngestionStore, Observation
-from trading_desk.storage.signals.opportunity_store import OpportunityStore
 
 CONSUMER = "strategy"
 BATCH = 100
@@ -29,18 +27,16 @@ SessionSource = Callable[[date, date], list[Session]]
 
 
 def opportunity_id(event_id: str, symbol: str, policy_version: str) -> str:
-    return (
-        "opp-" + hashlib.sha256(f"{event_id}|{symbol}|{policy_version}".encode()).hexdigest()[:32]
-    )
+    return "opp-" + content_hash(f"{event_id}|{symbol}|{policy_version}")[:32]
 
 
 class OpportunityBuilder:
     def __init__(
         self,
-        db: Database,
-        journal: IngestionStore,
-        feeds: FeedStore,
-        store: OpportunityStore,
+        db: UnitOfWork,
+        journal: NewsJournal,
+        feeds: GapReader,
+        store: OpportunityLedger,
         settings: Settings,
         policy: StrategyPolicy,
         sessions: SessionSource,

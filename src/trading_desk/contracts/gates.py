@@ -1,5 +1,7 @@
 """Gate jobs and budget reservations. Protective and reconciliation work never enters here."""
 
+from collections.abc import Callable
+from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Literal
 
@@ -58,3 +60,17 @@ class Reservation(Record):
     status: ReservationStatus
     actual_cost: Decimal | None = None
     attempts: int = 0
+
+
+@dataclass(frozen=True)
+class Usage:
+    """Spend and request counts against the budget caps, summed under the write lock."""
+
+    day_cost: Decimal = Decimal(0)
+    month_cost: Decimal = Decimal(0)
+    day_counts: dict[str, int] = field(default_factory=dict)
+    day_requests: int = 0
+    overspent: bool = False
+
+
+AdmissionCheck = Callable[[Usage], str | None]  # refusal reason, or None when admitted

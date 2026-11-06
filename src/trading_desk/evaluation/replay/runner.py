@@ -30,6 +30,7 @@ from trading_desk.storage.database import Database
 from trading_desk.storage.execution.event_store import EventStore
 from trading_desk.storage.execution.execution_store import ExecutionStore
 from trading_desk.storage.ingestion.blob_store import BlobStore
+from trading_desk.storage.ingestion.feed_store import FeedStore
 from trading_desk.storage.ingestion.ingestion_store import IngestionStore
 from trading_desk.storage.recording_store import RecordingStore, logical_state
 from trading_desk.storage.signals.opportunity_store import OpportunityStore
@@ -136,15 +137,14 @@ def _replay(
     gates: GatePolicy,
     until: datetime | None,
 ) -> dict[str, Any]:
-    recordings = RecordingStore(db)
-    recordings.restore_state(fixture.initial_state)
-    with db.transaction():
-        recordings.reserve_sequence("observations", fixture.manifest.start_seq)
+    RecordingStore(db).restore_state(fixture.initial_state)
     blobs = BlobStore(scratch / "blobs")
     for row in fixture.observations:
         if row["raw_hash"]:
             blobs.put((fixture.directory / "payloads" / str(row["raw_hash"])).read_bytes())
-    journal = IngestionStore(db, blobs)
+    journal, feeds = IngestionStore(db, blobs), FeedStore(db)
+    with db.transaction():
+        journal.continue_after(fixture.manifest.start_seq)
     broker = RecordedBroker(fixture.calls)
     plan, calendar = _inputs_snapshot(db, fixture.manifest.session.isoformat())
     pending = _inputs(fixture)
@@ -167,9 +167,9 @@ def _replay(
                 )
             with db.transaction():
                 if kind == "observation":
-                    recordings.insert_observation({k: v for k, v in row.items() if k != "overlay"})
+                    journal.restore({k: v for k, v in row.items() if k != "overlay"})
                 else:
-                    recordings.apply_gap(row)
+                    feeds.restore_gap(row)
 
     for lifetime in lifetimes:
         cycles: list[Cycle] = lifetime

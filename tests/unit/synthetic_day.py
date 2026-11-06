@@ -23,6 +23,7 @@ from tests.unit.fakes import FakeBroker
 from trading_desk.config.gates import GatePolicy
 from trading_desk.config.settings import Settings, load_settings
 from trading_desk.config.strategy import StrategyPolicy
+from trading_desk.contracts.content import canonical_json
 from trading_desk.contracts.decisions import Proposal
 from trading_desk.contracts.events import NEW_YORK, Event
 from trading_desk.contracts.ingestion import EventEnvelope
@@ -30,7 +31,7 @@ from trading_desk.contracts.market_data import MarketObservation
 from trading_desk.contracts.watchers import DailyPlan, Level, MoveRule
 from trading_desk.evaluation.replay.fixture import load_fixture
 from trading_desk.evaluation.replay.recorder import Recorder
-from trading_desk.evaluation.replay.recording_broker import RecordingBroker, canonical
+from trading_desk.evaluation.replay.recording_broker import RecordingBroker
 from trading_desk.evaluation.replay.runner import COMPARED, replay
 from trading_desk.execution.service import Executor
 from trading_desk.runtime.pipeline import build_pipeline
@@ -70,7 +71,7 @@ def news(
     received: datetime,
     transport: str = "stream",
 ) -> tuple[EventEnvelope, bytes]:
-    raw = canonical(
+    raw = canonical_json(
         {
             "id": article_id,
             "headline": headline,
@@ -348,7 +349,9 @@ def record(work: Path) -> tuple[Path, dict[str, Any]]:
                 "synthetic owner plan",
                 ny(10, 0, 5),
             )
-        recorder = Recorder(db, RecordingStore(db), journal, work / "recordings", "synthetic")
+        recorder = Recorder(
+            db, RecordingStore(db), journal, FeedStore(db), work / "recordings", "synthetic"
+        )
         world = World(broker, db, journal)
         hashes = {"synthetic": "no live configuration"}
         for index, cycles in enumerate(SEGMENTS):
@@ -417,7 +420,7 @@ def overlay(directory: Path) -> None:
     }
     (directory / "overlays").mkdir(exist_ok=True)
     (directory / "overlays" / "stale-quote.jsonl").write_text(
-        canonical(row) + "\n", encoding="utf-8"
+        canonical_json(row) + "\n", encoding="utf-8"
     )
 
 

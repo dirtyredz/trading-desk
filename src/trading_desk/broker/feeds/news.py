@@ -4,8 +4,6 @@
 this desk must persist; so `page` issues one SDK `get` per call and returns the token.
 """
 
-import hashlib
-import json
 from collections.abc import Callable, Mapping
 from datetime import UTC, datetime
 from typing import Any, Literal
@@ -14,13 +12,13 @@ from alpaca.common.exceptions import APIError
 from alpaca.data.historical.news import NewsClient
 from alpaca.data.requests import NewsRequest
 
-from trading_desk.broker.feeds.ingestion import Article, NewsPage, TokenExpired
 from trading_desk.broker.feeds.stream_thread import utc_now
 from trading_desk.broker.throttle import Permit
 from trading_desk.broker.transport import bounded
+from trading_desk.contracts.content import canonical_json, content_hash
+from trading_desk.contracts.feeds import NEWS_FEED, Article, NewsPage, TokenExpired
 from trading_desk.contracts.ingestion import EventEnvelope
 
-FEED = "alpaca-news"
 _CONTENT = ("headline", "summary", "content", "url", "author", "source")
 
 
@@ -52,13 +50,13 @@ def envelope_from_raw(
         "created_at": published.isoformat(),
         "updated_at": updated.isoformat(),
     }
-    blob = json.dumps(dict(raw), sort_keys=True, default=str).encode()
+    blob = canonical_json(dict(raw), spaced=True, default=str).encode()
     article_id = str(raw["id"])
     envelope = EventEnvelope(
-        correlation_id=f"{FEED}:{article_id}",
+        correlation_id=f"{NEWS_FEED}:{article_id}",
         run_id=run_id,
         provider=content["source"].lower() or "unknown",
-        feed=FEED,
+        feed=NEWS_FEED,
         article_id=article_id,
         revision=updated.isoformat(),
         published_at=published,
@@ -71,8 +69,8 @@ def envelope_from_raw(
         content=content["content"],
         url=content["url"],
         author=content["author"],
-        content_hash=hashlib.sha256(json.dumps(normalized, sort_keys=True).encode()).hexdigest(),
-        raw_hash=hashlib.sha256(blob).hexdigest(),
+        content_hash=content_hash(canonical_json(normalized, spaced=True)),
+        raw_hash=content_hash(blob),
     )
     return envelope, blob
 

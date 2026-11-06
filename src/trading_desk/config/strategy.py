@@ -3,13 +3,14 @@
 These are engineering inputs fixed by the Phase 1 plan, not evaluated strategy settings.
 """
 
-import hashlib
 import tomllib
 from datetime import time
 from pathlib import Path
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
+
+from trading_desk.contracts.content import content_hash
 
 
 class StrategyPolicy(BaseModel):
@@ -29,7 +30,7 @@ class StrategyPolicy(BaseModel):
     clock_skew_seconds: int = Field(default=2, ge=0, le=5)
 
     def config_hash(self) -> str:
-        return hashlib.sha256(self.model_dump_json().encode()).hexdigest()
+        return content_hash(self.model_dump_json())
 
     @property
     def policy_version(self) -> str:

@@ -10,13 +10,11 @@ from typing import Any, Literal
 from alpaca.data.enums import DataFeed
 from alpaca.data.live.stock import StockDataStream
 
-from trading_desk.broker.feeds.ingestion import StreamSignal
 from trading_desk.broker.feeds.market_data import observation_from_raw
 from trading_desk.broker.feeds.news_stream import WEBSOCKET
 from trading_desk.broker.feeds.stream_thread import SignalHooks, StreamThread
+from trading_desk.contracts.feeds import StreamSignal
 from trading_desk.contracts.market_data import MarketObservation
-
-FEED = "iex-stream"  # feed name for gap records; IEX is the only live market feed
 
 
 class _SDKMarket(SignalHooks, StockDataStream):

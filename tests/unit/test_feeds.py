@@ -10,11 +10,11 @@ import pytest
 from alpaca.common.exceptions import APIError
 
 from tests.unit.fakes import NOW
-from trading_desk.broker.feeds.ingestion import TokenExpired
 from trading_desk.broker.feeds.news import AlpacaNews, envelope_from_raw
 from trading_desk.broker.feeds.news_stream import NewsStream
 from trading_desk.broker.feeds.stream_thread import SignalHooks, StreamThread
-from trading_desk.broker.throttle import BackgroundLane, BudgetDeferred, RequestBudget
+from trading_desk.broker.throttle import BackgroundLane, RequestBudget
+from trading_desk.contracts.feeds import BudgetDeferred, TokenExpired
 
 RAW = {
     "id": 31,

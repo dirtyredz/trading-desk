@@ -12,13 +12,17 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
-from trading_desk.broker.feeds.ingestion import Article, NewsPage, StreamSignal, TokenExpired
-from trading_desk.broker.throttle import BudgetDeferred
 from trading_desk.config.ingestion import IngestionPolicy
+from trading_desk.contracts.content import IntegrityError
+from trading_desk.contracts.feeds import (
+    Article,
+    BudgetDeferred,
+    NewsPage,
+    StreamSignal,
+    TokenExpired,
+)
 from trading_desk.contracts.ingestion import FeedState
-from trading_desk.storage.database import Database
-from trading_desk.storage.ingestion.feed_store import FeedStore
-from trading_desk.storage.ingestion.ingestion_store import IngestionStore, IntegrityError
+from trading_desk.signals.stores import FeedLedger, NewsWriter, UnitOfWork
 
 DEFERRED_RETRY = timedelta(seconds=4)  # background budget refused: try again shortly
 MAX_RETRY = timedelta(seconds=60)
@@ -42,9 +46,9 @@ class FetchResult:
 class NewsRecovery:
     def __init__(
         self,
-        db: Database,
-        journal: IngestionStore,
-        feeds: FeedStore,
+        db: UnitOfWork,
+        journal: NewsWriter,
+        feeds: FeedLedger,
         policy: IngestionPolicy,
         drain: Callable[[], list[StreamSignal[Article]]],
         clock: Callable[[], datetime],

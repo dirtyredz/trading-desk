@@ -8,6 +8,7 @@ from threading import Lock
 from typing import Protocol
 
 from trading_desk.broker.errors import is_rate_limited
+from trading_desk.contracts.feeds import BudgetDeferred
 
 # 75% of Alpaca's 200 requests/minute, leaving room for the order stream's REST catch-up and
 # for the owner's own tools on the same key. One aggregate budget is shared by every REST
@@ -19,10 +20,6 @@ BACKGROUND_PER_MINUTE = 15
 WINDOW_SECONDS = 60.0
 MAX_BACKOFF_SECONDS = 20.0
 GET_RETRIES = 3
-
-
-class BudgetDeferred(RuntimeError):
-    """Background work was refused before sending; its durable continuation stays valid."""
 
 
 class Permit(Protocol):

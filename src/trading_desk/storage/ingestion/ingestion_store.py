@@ -5,42 +5,15 @@ receipt; the same revision with different content is an integrity error, not an 
 Methods are atomic on their own and nest inside a caller's transaction.
 """
 
-import hashlib
-from dataclasses import dataclass
+import json
 from datetime import datetime
+from typing import Any
 
-from trading_desk.contracts.ingestion import EventEnvelope
+from trading_desk.contracts.content import IntegrityError, content_hash
+from trading_desk.contracts.ingestion import Appended, EventEnvelope, Observation
 from trading_desk.contracts.market_data import MarketObservation
 from trading_desk.storage.database import Database
 from trading_desk.storage.ingestion.blob_store import BlobStore
-
-
-class IntegrityError(ValueError):
-    """An observation reuses a stable identity with different content."""
-
-
-@dataclass(frozen=True)
-class Appended:
-    seq: int
-    new: bool  # False: this identity was already durable (a duplicate receipt)
-
-
-@dataclass(frozen=True)
-class Observation:
-    seq: int
-    event_id: str
-    kind: str
-    run_id: str
-    correlation_id: str
-    source: str
-    feed: str
-    event_at: datetime
-    received_at: datetime
-    written_at: datetime
-    payload_hash: str
-    raw_hash: str | None
-    payload: str
-
 
 _COLUMNS = (
     "seq,event_id,kind,run_id,correlation_id,source,feed,event_at,received_at,"
@@ -105,7 +78,7 @@ class IngestionStore:
                 event_at.isoformat(),
                 received_at.isoformat(),
                 written_at.isoformat(),
-                hashlib.sha256(payload.encode()).hexdigest(),
+                content_hash(payload),
                 raw_hash,
                 payload,
             ),
@@ -162,7 +135,7 @@ class IngestionStore:
         with self.db.atomic():
             existing = self._existing(event_id)
             if existing:
-                if existing[1] != hashlib.sha256(payload.encode()).hexdigest():
+                if existing[1] != content_hash(payload):
                     raise IntegrityError(f"market observation {event_id} changed")
                 return Appended(existing[0], False)
             seq = self._insert(
@@ -217,6 +190,54 @@ class IngestionStore:
             (provider, article_id),
         )
         return [(str(r[0]), datetime.fromisoformat(r[1]), int(r[2])) for r in rows]
+
+    def rows(self, after: int, until: int | None) -> list[dict[str, Any]]:
+        """Journal rows in (after, until] as stored, column by column (the export form)."""
+        columns = self.db.columns("observations")
+        rows = self.db.connection.execute(
+            f"SELECT {','.join(columns)} FROM observations WHERE seq>? AND (? IS NULL OR seq<=?) "
+            "ORDER BY seq",
+            (after, until, until),
+        )
+        return [dict(zip(columns, r, strict=True)) for r in rows]
+
+    def restore(self, row: dict[str, Any]) -> int:
+        """Replay: journal an exported row with its original times; returns its seq.
+
+        Sequences are reassigned in injection order; without overlays they equal the
+        recorded ones because the boundary reserved the sequence (`continue_after`).
+        """
+        columns = [c for c in row if c != "seq"]
+        marks = ",".join("?" for _ in columns)
+        cursor = self.db.connection.execute(
+            f"INSERT INTO observations({','.join(columns)}) VALUES ({marks})",
+            [row[c] for c in columns],
+        )
+        assert cursor.lastrowid is not None
+        seq = cursor.lastrowid
+        if row["kind"] == "news":  # the first receipt of a revision is its journal row
+            envelope = json.loads(row["payload"])
+            self.db.connection.execute(
+                "INSERT OR IGNORE INTO news_revisions VALUES (?,?,?,?,?,?,?,?)",
+                (
+                    envelope["provider"],
+                    envelope["article_id"],
+                    envelope["revision"],
+                    datetime.fromisoformat(envelope["published_at"]).isoformat(),
+                    datetime.fromisoformat(envelope["updated_at"]).isoformat(),
+                    row["received_at"],
+                    envelope["content_hash"],
+                    seq,
+                ),
+            )
+        return seq
+
+    def continue_after(self, seq: int) -> None:
+        """Replay: new journal rows continue after the capture boundary's sequence."""
+        self.db.connection.execute("DELETE FROM sqlite_sequence WHERE name='observations'")
+        self.db.connection.execute(
+            "INSERT INTO sqlite_sequence(name, seq) VALUES ('observations', ?)", (seq,)
+        )
 
     def offset(self, consumer: str) -> int:
         row = self.db.connection.execute(

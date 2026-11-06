@@ -4,9 +4,9 @@ from typing import Any
 
 from alpaca.data.live.news import NewsDataStream
 
-from trading_desk.broker.feeds.ingestion import Article, StreamSignal
 from trading_desk.broker.feeds.news import envelope_from_raw
 from trading_desk.broker.feeds.stream_thread import SignalHooks, StreamThread
+from trading_desk.contracts.feeds import Article, StreamSignal
 
 WEBSOCKET = {"open_timeout": 5, "close_timeout": 2, "ping_interval": 10, "ping_timeout": 10}
 

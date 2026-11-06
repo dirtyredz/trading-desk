@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from trading_desk.contracts.recording import BrokerCall, Manifest
-from trading_desk.evaluation.replay.recorder import BROKER, EVENTS, INITIAL, verify
+from trading_desk.evaluation.replay.artifacts import BROKER, EVENTS, INITIAL, verify
 from trading_desk.storage.migrate import load
 
 OBSERVATION_FIELDS = {

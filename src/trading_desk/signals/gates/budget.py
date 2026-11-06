@@ -11,8 +11,8 @@ from datetime import datetime
 from decimal import Decimal
 
 from trading_desk.config.gates import BudgetPolicy
-from trading_desk.contracts.gates import BudgetKind, Reservation
-from trading_desk.storage.signals.budget_store import BudgetStore, Usage
+from trading_desk.contracts.gates import BudgetKind, Reservation, Usage
+from trading_desk.signals.stores import BudgetLedger
 
 
 def refusal(policy: BudgetPolicy, kind: BudgetKind, cost: Decimal, usage: Usage) -> str | None:
@@ -45,7 +45,7 @@ def request_refusal(policy: BudgetPolicy, usage: Usage) -> str | None:
 class Budgets:
     """Reserve before dispatch, record every attempt, settle actual cost or release unused."""
 
-    def __init__(self, store: BudgetStore, policy: BudgetPolicy):
+    def __init__(self, store: BudgetLedger, policy: BudgetPolicy):
         self.store, self.policy = store, policy
 
     def reserve(

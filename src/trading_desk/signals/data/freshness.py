@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 
-from trading_desk.broker.feeds.market_stream import FEED as MARKET_FEED
+from trading_desk.contracts.feeds import MARKET_FEED
 from trading_desk.contracts.ingestion import FeedGap, FeedState
 from trading_desk.signals.data.subscriptions import Selection
 

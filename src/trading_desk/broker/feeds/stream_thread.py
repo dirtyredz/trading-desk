@@ -12,7 +12,7 @@ from queue import Empty, Full, Queue
 from threading import Event, Thread
 from typing import Any, Protocol
 
-from trading_desk.broker.feeds.ingestion import SignalKind, StreamSignal
+from trading_desk.contracts.feeds import SignalKind, StreamSignal
 
 
 def utc_now() -> datetime:

@@ -11,6 +11,11 @@ from trading_desk.storage.migrate import migrate
 _savepoints = count()
 
 
+def table_columns(connection: sqlite3.Connection, table: str) -> list[str]:
+    """A table's column names in declaration order (export and restore use this order)."""
+    return [str(r[1]) for r in connection.execute(f"PRAGMA table_info('{table}')")]
+
+
 class Database:
     def __init__(self, path: Path):
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -23,6 +28,9 @@ class Database:
         except BaseException:
             self.connection.close()
             raise
+
+    def columns(self, table: str) -> list[str]:
+        return table_columns(self.connection, table)
 
     @contextmanager
     def transaction(self) -> Iterator[None]:

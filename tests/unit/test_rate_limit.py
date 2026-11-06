@@ -14,13 +14,13 @@ from trading_desk.broker.throttle import (
     GET_RETRIES,
     MAX_BACKOFF_SECONDS,
     BackgroundLane,
-    BudgetDeferred,
     RequestBudget,
     backoff_seconds,
     retry_delay,
 )
 from trading_desk.broker.transport import BoundedSession
 from trading_desk.contracts.execution import Intent
+from trading_desk.contracts.feeds import BudgetDeferred
 from trading_desk.execution.service import EXPOSED_POLL_SECONDS, IDLE_POLL_SECONDS
 from trading_desk.runtime.supervisor import MAX_RATE_LIMITED_TICKS, run
 

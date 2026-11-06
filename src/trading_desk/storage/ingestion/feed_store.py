@@ -1,6 +1,7 @@
 """Durable feed recovery state and gap records. No commit of its own: callers own the unit."""
 
 from datetime import datetime
+from typing import Any
 
 from trading_desk.contracts.ingestion import FeedGap, FeedState
 from trading_desk.storage.database import Database
@@ -109,3 +110,27 @@ class FeedStore:
             )
             for r in self.db.connection.execute(query + " ORDER BY gap_id", (feed, feed))
         ]
+
+    def gap_rows(self, touching: datetime) -> list[dict[str, Any]]:
+        """Gap rows as stored (the export form) that were open at some point at or after
+        `touching`, or are still open."""
+        columns = self.db.columns("feed_gaps")
+        rows = self.db.connection.execute(
+            f"SELECT {','.join(columns)} FROM feed_gaps ORDER BY gap_id"
+        )
+        found = [dict(zip(columns, r, strict=True)) for r in rows]
+        return [
+            g
+            for g in found
+            if g["ended_at"] is None or datetime.fromisoformat(str(g["ended_at"])) >= touching
+        ]
+
+    def restore_gap(self, gap: dict[str, Any]) -> None:
+        """Replay: open or update a recorded gap row."""
+        columns = list(gap)
+        self.db.connection.execute(
+            f"INSERT INTO feed_gaps({','.join(columns)}) VALUES ({','.join('?' for _ in columns)}) "
+            "ON CONFLICT(gap_id) DO UPDATE SET ended_at=excluded.ended_at, "
+            "recovery=excluded.recovery, unresolved=excluded.unresolved",
+            [gap[c] for c in columns],
+        )

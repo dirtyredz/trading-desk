@@ -1,5 +1,9 @@
 """Recording persistence: capture sessions, broker calls, artifacts and logical state.
 
+The journal and gap rows a capture exports, and their replay restore, belong to
+`IngestionStore` and `FeedStore`; this store only reads other stores' tables through the
+logical-state dump, whose table registry is `LOGICAL_TABLES`.
+
 `logical_state` dumps every durable table the desk's behaviour depends on (market
 observations excluded: they replay from the journal export) in one read, ordered by rowid;
 `restore_state` inserts such a dump into a fresh database in foreign-key order. Capture rows
@@ -12,7 +16,7 @@ from datetime import datetime
 from typing import Any
 
 from trading_desk.contracts.recording import BrokerCall, CaptureSession
-from trading_desk.storage.database import Database
+from trading_desk.storage.database import Database, table_columns
 
 # Dependency order: rows only reference tables earlier in this list.
 LOGICAL_TABLES = (
@@ -51,16 +55,12 @@ _CAPTURE = (
 LogicalState = dict[str, dict[str, list[Any]]]
 
 
-def _columns(connection: sqlite3.Connection, table: str) -> list[str]:
-    return [str(r[1]) for r in connection.execute(f"PRAGMA table_info('{table}')")]
-
-
 def logical_state(
     connection: sqlite3.Connection, tables: tuple[str, ...] = LOGICAL_TABLES
 ) -> LogicalState:
     state: LogicalState = {}
     for table in tables:
-        columns = _columns(connection, table)
+        columns = table_columns(connection, table)
         rows = connection.execute(
             f"SELECT {','.join(columns)} FROM {table} {_ONLY.get(table, '')} ORDER BY rowid"
         )
@@ -179,71 +179,6 @@ class RecordingStore:
             "INSERT INTO capture_artifacts(capture_id,name,sha256,bytes,complete,recorded_at) "
             "VALUES (?,?,?,?,?,?)",
             (capture_id, name, digest, size, int(complete), at.isoformat()),
-        )
-
-    def observations(self, after: int, until: int | None) -> list[dict[str, Any]]:
-        """Journal rows in (after, until] as dicts, in durable order."""
-        c = self.db.connection
-        columns = _columns(c, "observations")
-        rows = c.execute(
-            f"SELECT {','.join(columns)} FROM observations WHERE seq>? AND (? IS NULL OR seq<=?) "
-            "ORDER BY seq",
-            (after, until, until),
-        )
-        return [dict(zip(columns, r, strict=True)) for r in rows]
-
-    def gaps(self) -> list[dict[str, Any]]:
-        c = self.db.connection
-        columns = _columns(c, "feed_gaps")
-        rows = c.execute(f"SELECT {','.join(columns)} FROM feed_gaps ORDER BY gap_id")
-        return [dict(zip(columns, r, strict=True)) for r in rows]
-
-    def insert_observation(self, row: dict[str, Any]) -> int:
-        """Replay: journal a recorded observation with its original times; returns its seq.
-
-        Sequences are reassigned in injection order; without overlays they equal the
-        recorded ones because the boundary reserved the sequence (`reserve_sequence`).
-        """
-        columns = [c for c in row if c != "seq"]
-        marks = ",".join("?" for _ in columns)
-        cursor = self.db.connection.execute(
-            f"INSERT INTO observations({','.join(columns)}) VALUES ({marks})",
-            [row[c] for c in columns],
-        )
-        assert cursor.lastrowid is not None
-        seq = cursor.lastrowid
-        if row["kind"] == "news":  # the first receipt of a revision is its journal row
-            envelope = json.loads(row["payload"])
-            self.db.connection.execute(
-                "INSERT OR IGNORE INTO news_revisions VALUES (?,?,?,?,?,?,?,?)",
-                (
-                    envelope["provider"],
-                    envelope["article_id"],
-                    envelope["revision"],
-                    datetime.fromisoformat(envelope["published_at"]).isoformat(),
-                    datetime.fromisoformat(envelope["updated_at"]).isoformat(),
-                    row["received_at"],
-                    envelope["content_hash"],
-                    seq,
-                ),
-            )
-        return seq
-
-    def reserve_sequence(self, table: str, value: int) -> None:
-        """Replay: continue a restored AUTOINCREMENT table after the capture boundary."""
-        self.db.connection.execute("DELETE FROM sqlite_sequence WHERE name=?", (table,))
-        self.db.connection.execute(
-            "INSERT INTO sqlite_sequence(name, seq) VALUES (?, ?)", (table, value)
-        )
-
-    def apply_gap(self, gap: dict[str, Any]) -> None:
-        """Replay: open or update a recorded feed gap row."""
-        columns = list(gap)
-        self.db.connection.execute(
-            f"INSERT INTO feed_gaps({','.join(columns)}) VALUES ({','.join('?' for _ in columns)}) "
-            "ON CONFLICT(gap_id) DO UPDATE SET ended_at=excluded.ended_at, "
-            "recovery=excluded.recovery, unresolved=excluded.unresolved",
-            [gap[c] for c in columns],
         )
 
     def schema_versions(self) -> tuple[int, ...]:
