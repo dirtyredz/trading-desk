@@ -3,6 +3,18 @@
 Accepted design, pending implementation. Sources: [plan](plans/2026-11-02-build-plan.md)
 and [review §7](research/2026-11-02-architecture-soundness.md#7-top-changes-ranked-by-impact).
 
+## 2026-11-06 - Gates and budgets are durable rows, judged under one write lock
+
+Chosen: dedupe keys, jobs, cooldowns and an append-only transition log in SQLite; one job per
+story cohort; deadlines are the source's expiry and are never renewed; leases carry a
+generation. Budgets are provider-independent reservations with idempotent operation and
+attempt IDs; caps are checked inside `BEGIN IMMEDIATE`; dispatched work stays held until
+settled; overspend is recorded and blocks. Approved initial policy: $6/day, $120/month, $1/day
+protected for audits/review, 1,000 triage / 40 research / 8 scheduled / 50 audits per day; the
+provider request ceiling (2,000/day) is explicit configuration. Rejected: in-memory counters
+(reset on restart), clamping an overspend to the cap (hides real cost), releasing dispatched
+reservations on timeout (the provider may still bill), and a model client in Phase 1.
+
 ## 2026-11-06 - Three-second quotes, account snapshots and stored-evidence admission
 
 The Phase 1 plan requires quotes at most 3 s old; the shipped default drops from 10 s to 3 s

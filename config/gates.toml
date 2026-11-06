@@ -1,0 +1,23 @@
+# Phase 1 gate and budget policy (version 1). Approved initial policy; nonsecret.
+# Change by editing and committing, with the reason in docs/DECISIONS.md.
+version = 1
+lease_seconds = 300
+
+# Per-kind cooldown after an accepted job (same symbol and kind).
+[cooldown_minutes]
+held_position = 15
+primary_news = 60
+
+[budget]
+daily_cost = "6"
+monthly_cost = "120"
+# Held back each day for audits and review.
+protected_daily = "1"
+protected_kinds = ["audit", "review"]
+provider_requests_daily = 2000
+
+[budget.daily_counts]
+triage = 1000
+research = 40
+schedule = 8
+audit = 50

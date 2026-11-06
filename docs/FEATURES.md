@@ -9,8 +9,7 @@
 
 ## Planned capabilities
 
-- Phase 1 (remaining): durable gates and budgets,
-  watchers with supervisor integration, recording and offline replay.
+- Phase 1 (remaining): watchers with supervisor integration, recording and offline replay.
 - Phase 2: Haiku triage, recall evaluation, isolated SDK worker and audited gateway.
 - Phase 3: bounded evidence gathering, one analyst, veto judge and shadow research chain.
 - Phase 4: independent controls, complete cost accounting, frozen epochs and forward paper activation.
@@ -29,7 +28,10 @@
 - Numeric fact parsing (earnings, guidance, analyst targets; ambiguity abstains), immutable
   per-symbol opportunities with deterministic session timing, and execution-boundary
   admission from stored evidence; 3 s quote and 10 s account-snapshot limits.
-- Not yet: automatic entries, watchers, gates, recording or replay; ingestion is not started
+- Durable gates (story/trigger dedupe, cooldowns, priority, generation leases, recorded
+  expiry) and provider-independent budgets (atomic caps, idempotent settlement, held
+  uncertain dispatch, recorded overspend); no model dispatch in Phase 1.
+- Not yet: automatic entries, watchers, recording or replay; ingestion is not started
   by the owner commands.
 
 ## Phase 0 delivered and accepted on paper (2026-11-05)

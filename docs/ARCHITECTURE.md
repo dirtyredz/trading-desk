@@ -191,6 +191,27 @@ calendar and quote reads; quotes at most 3 s. `submit_before` is the earliest of
 expiry, opportunity expiry, quote expiry, account-snapshot expiry, the entry cutoff and the
 FOMC cutoff. Nothing in Phase 1 proposes automatically.
 
+## Phase 1 gates and budgets
+
+`signals/gates/deduplication` turns an eligible opportunity into a `primary_news` job request
+keyed by story cohort (one job per story and session, whatever the revisions), with a 60-min
+per-symbol cooldown; triggers use their trigger ID (slice 6). `storage/gate_store.offer`
+commits dedupe acceptance, job and cooldown in one unit, or records the suppression with its
+source and reason. Priority (`priority.RANK`): held positions, primary news, schedules, audits;
+ties by due time, then creation sequence. Protective and reconciliation work never enters the
+queue. Jobs move pending -> leased -> completed/failed, or expired at their deadline (the
+source's own expiry, never renewed). A lease carries a generation; only the current, unexpired
+lease can finish its job, and a lapsed lease is recovered by the next lease call.
+
+`signals/gates/budget.Budgets` reserves before dispatch, records each provider attempt
+(retries included) against a daily request ceiling, settles the actual cost once, and releases
+only never-dispatched reservations; dispatched-but-uncertain work stays held. Caps are
+inclusive: $6/day (non-audit/review kinds stop at $5, keeping $1 protected), $120/month and
+per-day counts (1,000 triage, 40 research, 8 scheduled, 50 audits). Buckets are the New York
+session day and its month. Usage is summed inside `BEGIN IMMEDIATE`, so separate connections
+cannot both pass a cap. An actual cost above its reservation is recorded and blocks further
+admission for the month. Phase 1 dispatches no model work; the executor never consults budgets.
+
 ## Phase 1 storage (delivered so far)
 
 `storage/migrate.py` runs on every `Database` open. `schema_migrations` records version,
@@ -202,6 +223,9 @@ migration and its history row commit in one `BEGIN IMMEDIATE`, statement by stat
 `003_opportunities.sql` adds `news_facts` (revision x parser version), `opportunities`
 (revision x symbol x policy version) and append-only `opportunity_dispositions`; identical
 rewrites are no-ops, changed content raises.
+
+`004_gates.sql` (dedupe, jobs, cooldowns, transitions) and `005_budgets.sql` (reservations,
+attempts, overspend) back the gates and budgets above.
 
 `002_ingestion.sql` adds the input journal. `observations` is append-only with a monotonic
 `seq`, stable `event_id`, run/correlation IDs, source/feed, event/receipt/durable-write times,
