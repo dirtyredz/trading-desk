@@ -112,8 +112,10 @@ holding deadlines and flat timestamps persist. Full fills require matching-price
 matching-quantity broker stop and target legs. Missing protection cancels/reconciles and
 flattens; both legs filling causes short-cover recovery. Reduction remains available
 without a quote feed. Unconfirmed cancellation or an ambiguous exit blocks a competing
-exit. Removing protection during a reduction conservatively latches a kill until an
-owner reset after reconciliation. Stop requests preserve broker protection; kill requests
+exit. Removing protection during a reduction latches a kill until an owner reset after
+reconciliation, unless a working closing-side exit covers the full held quantity (checked
+per refresh, bounded by `EXIT_GRACE`, 10 minutes); session-close and emergency exits in
+flight are therefore not protection-recovery kills. Stop requests preserve broker protection; kill requests
 persist and cancel working entry parents, while explicit close requests flatten.
 
 Partial entry fills (`execution/partial.py`): when the five-second protection deadline

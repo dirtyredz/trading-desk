@@ -57,13 +57,15 @@ class Executor:
         # Positions and flattened orders from the latest refresh, for supervisors and owner
         # commands that must judge broker state without paying for a second read.
         self.view: tuple[list[Position], list[Order]] = ([], [])
+        # Symbols whose protection `reduce` is cancelling right now (between cancel and exit).
+        self._reducing: set[str] = set()
 
     def refresh(self, now: datetime) -> tuple[list[Position], list[Order], list[str]]:
         require_aware(now)
         self._account_at = max(now, self.clock())  # caller time may run ahead of clock
         self._account = self.broker.account()  # one account read per refresh, shared with tick
         positions, orders, problems = reconcile(
-            self.store, self.broker, self.settings, now, self._account
+            self.store, self.broker, self.settings, now, self._account, frozenset(self._reducing)
         )
         self.view = (positions, orders)
         return positions, orders, problems
@@ -259,7 +261,12 @@ class Executor:
                 detail = f"{order.order_id}: {describe_error(exc)}"
                 self.store.activity("cancel_refused", now, detail)
         if working:
-            positions, orders, _ = self.refresh(now)
+            # The cancelled protection is the point of this reduction; the exit follows below.
+            self._reducing.add(symbol)
+            try:
+                positions, orders, _ = self.refresh(now)
+            finally:
+                self._reducing.discard(symbol)
             if any(o.symbol == symbol and o.status not in TERMINAL for o in orders):
                 self.store.set("ready", "0")
                 return
@@ -286,6 +293,7 @@ class Executor:
         acted = False
         if self.store.get("kill") or problems:
             self.kill(self.store.get("kill") or "reconciliation failed", now)
+        exits = [i for i in self.store.intents() if i.kind == "exit"]
         for intent in self.store.intents():
             if (
                 intent.kind != "entry"
@@ -301,7 +309,7 @@ class Executor:
             position = next((p for p in positions if p.symbol == intent.symbol), None)
             if now >= intent.exit_at + timedelta(minutes=10) and position:
                 self.store.set("close_breach", intent.symbol + ": flat confirmation overdue")
-            if position and requires_recovery(intent, position, orders, now):
+            if position and requires_recovery(intent, position, orders, now, exits):
                 acted = True
                 if not attach_protection(self, intent, position, now):
                     self.kill("missing protection; recovery", now)

@@ -150,7 +150,14 @@ Reconfirm entitlements and broker rules when implementing connectivity.
 - **Conservative recovery:** manual/unmatched positions halt entries; unknown long
   positions require explicit owner close. Fractional discrepancies halt for owner
   recovery. Both-exit short exposure is covered only after confirmed cancellations.
-  Removing bracket protection for a reduction latches kill; reset only when reconciled.
+  Removing bracket protection for a reduction no longer latches kill while its exit is in
+  flight (2026-11-06): a working, non-terminal closing-side exit order whose remaining open
+  quantity covers the whole held position (re-checked each refresh, so after a partial fill
+  too) stands in for protection, for 10 minutes (`EXIT_GRACE`) from the exit's creation.
+  `reduce()` also skips the check for its own symbol during its post-cancel refresh, because
+  the exit is submitted only after the cancels settle. A rejected/cancelled/expired,
+  short-covering, wrong-side or absent exit, or one still working after the grace, latches
+  as before; reset only when reconciled.
 - **Stop versus kill:** stopping supervision does not flatten. A kill request file is
   durable even if credentials are absent; every subsequent assembled executor consumes
   it before permitting entries. Status is read-only; stale heartbeat is unhealthy.

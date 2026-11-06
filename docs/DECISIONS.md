@@ -3,6 +3,21 @@
 Accepted design, pending implementation. Sources: [plan](plans/2026-11-02-build-plan.md)
 and [review §7](research/2026-11-02-architecture-soundness.md#7-top-changes-ranked-by-impact).
 
+## 2026-11-06 - An exit in flight is exempt from protection recovery
+
+Owner decision. Phase 0 latched a kill whenever protection was removed for a reduction, so every
+scheduled session close needed an owner reset (Docket dk-5b06d0c3, seen in the synthetic day).
+Chosen: `execution/protection.py::exit_in_flight` - a working (non-terminal) closing-side exit order
+for the symbol whose remaining open quantity (`qty - filled_qty`) covers the full held quantity
+means missing protection is not a protection-recovery kill. It is re-evaluated every refresh, so a
+partial fill that leaves the open remainder short of the position latches again. Unchanged latch: exit
+rejected/cancelled/expired, covering less than held, no exit, wrong side. Bounded: the exemption
+lapses `EXIT_GRACE` (10 minutes, the existing flat-confirmation window behind `close_breach`) after
+the exit intent's creation; an exit still working with the position held past it latches. `reduce()`
+suppresses the check for its own symbol only during its post-cancel refresh (the exit cannot exist
+until cancels settle); a failed exit submission therefore still latches on the next refresh.
+Rejected: keeping the latch (owner reset every day); an unbounded exemption (hides a stuck exit).
+
 ## 2026-11-06 - signals depends on contracts only; one content-hash implementation
 
 Chosen: `signals/` imports `contracts/` and `config/` only. Consumers declare what they need as

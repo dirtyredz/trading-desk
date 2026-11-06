@@ -33,6 +33,7 @@ def reconcile(
     settings: Settings,
     now: datetime,
     account: Account | None = None,
+    reducing: frozenset[str] = frozenset(),
 ) -> tuple[list[Position], list[Order], list[str]]:
     store.set("ready", "0")
     settings.verify_account((account or broker.account()).account_id)
@@ -101,13 +102,15 @@ def reconcile(
         for symbol in expected.keys() | actual.keys():
             if expected.get(symbol, Decimal(0)) != actual.get(symbol, Decimal(0)):
                 problems.append("position/fill discrepancy: " + symbol)
+        exits = [i for i in store.intents() if i.kind == "exit"]
         for intent in store.intents():
             holding = next((p for p in positions if p.symbol == intent.symbol), None)
             if (
                 intent.kind == "entry"
                 and intent.closed_at is None
                 and holding
-                and requires_recovery(intent, holding, all_orders, now)
+                and holding.symbol not in reducing
+                and requires_recovery(intent, holding, all_orders, now, exits)
                 and not self_healing(intent, holding, now)
             ):
                 problems.append("protection recovery: " + intent.symbol)

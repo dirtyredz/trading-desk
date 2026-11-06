@@ -13,6 +13,11 @@ LIVE_LEG_STATUSES = {"new", "accepted", "partially_filled", "held", "pending_new
 # an OCO exit before reconciliation treats it as missing protection.
 PROTECTION_GRACE = timedelta(seconds=30)
 
+# How long a working exit order may stand in for missing protection. Matches the ten-minute
+# flat-confirmation window `Executor.tick` already uses for `close_breach`; past it, a position
+# still held under a working exit is treated as unprotected again.
+EXIT_GRACE = timedelta(minutes=10)
+
 
 def partial_entry(intent: Intent, position: Position) -> bool:
     """Entry filled only part of its quantity; the position is exactly the filled shares."""
@@ -46,12 +51,46 @@ def protected(position: Position, orders: list[Order], intent: Intent) -> bool:
     ) and any(o.order_type == "limit" and o.limit_price == intent.target for o in legs)
 
 
+def exit_in_flight(
+    position: Position, orders: list[Order], exits: list[Intent], now: datetime
+) -> bool:
+    """A working market exit on the closing side covers all of the held shares.
+
+    Checked against the broker order, so a rejected, cancelled or expired exit, a partial
+    fill that leaves the open remainder short of the position, or a wrong-side order never
+    qualifies. The exemption lapses `EXIT_GRACE` after the exit was created.
+    """
+    if position.qty <= 0:
+        return False
+    for exit_intent in exits:
+        if exit_intent.kind != "exit" or exit_intent.symbol != position.symbol:
+            continue
+        if exit_intent.side != "sell" or now >= exit_intent.created_at + EXIT_GRACE:
+            continue
+        for order in orders:
+            if (
+                order.client_id == exit_intent.client_id
+                and order.symbol == position.symbol
+                and order.side == "sell"
+                and order.status not in TERMINAL
+                and order.qty - order.filled_qty >= position.qty
+            ):
+                return True
+    return False
+
+
 def requires_recovery(
-    intent: Intent, position: Position, orders: list[Order], now: datetime
+    intent: Intent,
+    position: Position,
+    orders: list[Order],
+    now: datetime,
+    exits: list[Intent] | None = None,
 ) -> bool:
     if position.qty < 0:
         return True
     if protected(position, orders, intent):
+        return False
+    if exit_in_flight(position, orders, exits or [], now):
         return False
     return intent.state in TERMINAL or (
         intent.protection_at is not None and now >= intent.protection_at
