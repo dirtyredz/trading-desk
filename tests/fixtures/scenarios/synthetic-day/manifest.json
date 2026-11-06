@@ -1,0 +1,46 @@
+{
+  "format_version": 1,
+  "schema_versions": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "capture_id": "synthetic-day",
+  "designation": "synthetic",
+  "session": "2026-11-02",
+  "status": "complete",
+  "complete": true,
+  "start_seq": 0,
+  "end_seq": 13,
+  "code_hash": "6e4b8f8d813294715c19925cd9f406c83c5ea87d48671111bf306eeb05a74767",
+  "lock_hash": "unknown",
+  "config_hashes": {
+    "synthetic": "no live configuration"
+  },
+  "feeds": {
+    "live_quotes": "iex (stream + REST snapshots)",
+    "news": "alpaca-news (benzinga via Alpaca, stream + REST)",
+    "enrichment": "sip historical bars, retrieved > 15 min after the data, never executable"
+  },
+  "coverage": {
+    "sip": "not requested for the synthetic day",
+    "gaps": "1 during capture, 0 still open",
+    "unrecovered": "none recorded"
+  },
+  "artifacts": {
+    "initial-state.json": "0e33786d52a6b0af87ba8ead950eac797ce03810a7e476948e7ec6a2b333441d",
+    "events.jsonl": "f3aaebc9454b70478d5f26c7d1cb85f65d1e767cd885859652af864f358b124d",
+    "broker.jsonl": "1515b2fef2c87f9265b65daa9c38d750118facdba8227c89cdef48ad01a591ef",
+    "sip-enrichment.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "payloads/f499807979672d39580eb8080debf06df35b32958c150097a409dba5a91dc306": "f499807979672d39580eb8080debf06df35b32958c150097a409dba5a91dc306",
+    "payloads/fe8053d558fcce1b36d62e2bd18d3e724d5e3735ab98300920b6bcda3bbe9265": "fe8053d558fcce1b36d62e2bd18d3e724d5e3735ab98300920b6bcda3bbe9265",
+    "payloads/e7d520a3417f42360c5830b795c5fd36a3f4be48123a8bd925929a2b80fa260d": "e7d520a3417f42360c5830b795c5fd36a3f4be48123a8bd925929a2b80fa260d",
+    "payloads/6f82012f8103c77d44023a4a43299998c97ff91b32129125499bae64e8e65239": "6f82012f8103c77d44023a4a43299998c97ff91b32129125499bae64e8e65239",
+    "payloads/99a0d50b57eb9778c8e115b87b245ea6be27d1d8f60b2621d42a0c0f129bf051": "99a0d50b57eb9778c8e115b87b245ea6be27d1d8f60b2621d42a0c0f129bf051"
+  },
+  "exported_at": "2026-11-02T16:40:00-05:00"
+}

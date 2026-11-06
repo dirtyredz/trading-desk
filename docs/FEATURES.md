@@ -9,7 +9,7 @@
 
 ## Planned capabilities
 
-- Phase 1 (remaining): offline replay and owner wrappers.
+- Phase 1 (remaining): owner market-day recording, finalize and replay (acceptance).
 - Phase 2: Haiku triage, recall evaluation, isolated SDK worker and audited gateway.
 - Phase 3: bounded evidence gathering, one analyst, veto judge and shadow research chain.
 - Phase 4: independent controls, complete cost accounting, frozen epochs and forward paper activation.
@@ -38,8 +38,12 @@
 - Durable recording (`record-day`): boundary snapshot, ordered redacted broker calls and
   cycle markers, restart-resumable capture, delayed SIP enrichment kept separate, verified
   export with manifest, and a latency/coverage report.
-- Not yet: automatic entries or offline replay; only `record-day` runs ingestion (`start`
-  does not).
+- Offline replay (`replay`, `Invoke-Replay.ps1`): credential-free, network-refused, scratch
+  storage, recorded broker matched by operation/arguments/occurrence, virtual time, labelled
+  overlays, goldens; a checked-in synthetic day replays in the fast gate. Owner wrapper
+  `Record-Day.ps1` records and finalizes a market day.
+- Not yet: automatic entries, triage or research; only `record-day` runs ingestion (`start`
+  does not). Phase 1 acceptance still needs an owner-recorded genuine market day.
 
 ## Phase 0 delivered and accepted on paper (2026-11-05)
 

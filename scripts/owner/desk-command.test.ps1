@@ -47,6 +47,17 @@ try {
   Invoke-Case 'paper-check passes --symbol' 'Test-PaperBroker.ps1' @('-Symbol', 'QQQ') $true 0 '--symbol QQQ'
   Invoke-Case 'paper-check -Submit forwards the attestation' 'Test-PaperBroker.ps1' @('-Submit', '-NewsId', '42', '-ConfirmNumeric', '-Category', 'guidance') $true 0 '--submit --news-id 42 --category guidance --confirm-numeric'
   Invoke-Case 'paper-check -Submit without attestation is refused' 'Test-PaperBroker.ps1' @('-DryRun', '-Submit') $true 1 'Submission requires -NewsId and -ConfirmNumeric'
+  $fixture = Join-Path $PSScriptRoot '../../tests/fixtures/scenarios/synthetic-day'
+  $plan = Join-Path $PSScriptRoot '../../config/morning-plan.example.json'
+  Invoke-Case 'record-day forwards session and plan' 'Record-Day.ps1' @('-Session', '2026-11-09', '-Plan', $plan) $true 0 'trading_desk.runtime.cli record-day --root'
+  Invoke-Case 'record-day passes --session and --once' 'Record-Day.ps1' @('-Session', '2026-11-09', '-Plan', $plan, '-Once') $true 0 '--session 2026-11-09 --plan'
+  Invoke-Case 'record-day without keys is a missing prerequisite' 'Record-Day.ps1' @('-DryRun', '-Session', '2026-11-09', '-Plan', $plan) $false 1 'prerequisite missing'
+  Invoke-Case 'record-day without a plan is refused' 'Record-Day.ps1' @('-DryRun', '-Session', '2026-11-09') $true 1 'Recording requires -Session'
+  Invoke-Case 'record-day -Finalize forwards the capture' 'Record-Day.ps1' @('-Finalize', $fixture) $true 0 '--finalize'
+  Invoke-Case 'replay needs no keys and forwards the fixture' 'Invoke-Replay.ps1' @('-Fixture', $fixture) $false 0 'trading_desk.runtime.cli replay --root'
+  Invoke-Case 'replay forwards --output' 'Invoke-Replay.ps1' @('-Fixture', $fixture, '-Output', (Join-Path $fake 'out')) $false 0 '--output'
+  Invoke-Case 'replay -DryRun describes only' 'Invoke-Replay.ps1' @('-DryRun', '-Fixture', $fixture) $false 0 'would execute paper-only replay'
+  Invoke-Case 'replay without a fixture is refused' 'Invoke-Replay.ps1' @('-DryRun') $false 1 'Replay requires -Fixture'
   Invoke-Case 'a missing env-file is a missing prerequisite' 'Initialize-Desk.ps1' @('-DryRun', '-EnvFile', (Join-Path $fake 'none.env')) $false 1 'env-file does not exist'
 } finally {
   $env:PATH, $env:ALPACA_API_KEY, $env:ALPACA_SECRET_KEY = $savedPath, $savedKey, $savedSecret

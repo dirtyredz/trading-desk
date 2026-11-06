@@ -198,14 +198,20 @@ class RecordingStore:
         rows = c.execute(f"SELECT {','.join(columns)} FROM feed_gaps ORDER BY gap_id")
         return [dict(zip(columns, r, strict=True)) for r in rows]
 
-    def insert_observation(self, row: dict[str, Any]) -> None:
-        """Replay: journal a recorded observation under its original sequence and times."""
-        columns = list(row)
+    def insert_observation(self, row: dict[str, Any]) -> int:
+        """Replay: journal a recorded observation with its original times; returns its seq.
+
+        Sequences are reassigned in injection order; without overlays they equal the
+        recorded ones because the boundary reserved the sequence (`reserve_sequence`).
+        """
+        columns = [c for c in row if c != "seq"]
         marks = ",".join("?" for _ in columns)
-        self.db.connection.execute(
+        cursor = self.db.connection.execute(
             f"INSERT INTO observations({','.join(columns)}) VALUES ({marks})",
             [row[c] for c in columns],
         )
+        assert cursor.lastrowid is not None
+        seq = cursor.lastrowid
         if row["kind"] == "news":  # the first receipt of a revision is its journal row
             envelope = json.loads(row["payload"])
             self.db.connection.execute(
@@ -218,9 +224,17 @@ class RecordingStore:
                     datetime.fromisoformat(envelope["updated_at"]).isoformat(),
                     row["received_at"],
                     envelope["content_hash"],
-                    row["seq"],
+                    seq,
                 ),
             )
+        return seq
+
+    def reserve_sequence(self, table: str, value: int) -> None:
+        """Replay: continue a restored AUTOINCREMENT table after the capture boundary."""
+        self.db.connection.execute("DELETE FROM sqlite_sequence WHERE name=?", (table,))
+        self.db.connection.execute(
+            "INSERT INTO sqlite_sequence(name, seq) VALUES (?, ?)", (table, value)
+        )
 
     def apply_gap(self, gap: dict[str, Any]) -> None:
         """Replay: open or update a recorded feed gap row."""

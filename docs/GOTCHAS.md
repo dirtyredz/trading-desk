@@ -103,6 +103,16 @@ Reconfirm entitlements and broker rules when implementing connectivity.
   "not yet available"); run it again later. Missing SIP entitlement is reported in coverage.
 - **Initial state carries news history:** the boundary dump includes every journaled news
   observation (foreign keys need them); it grows with the journal until pruning exists.
+- **Replay gap timing is approximate:** gaps open at their recorded start (a stream-thread
+  time, possibly a cycle earlier than the writer persisted them). A news revision written in
+  that sliver can replay as gap-denied. Gap rows carry no persistence time yet.
+- **Synthetic fixture follows the repo config:** `test_replay` replays the synthetic day with
+  `config/paper.toml`/`universe.toml`/strategy/gates. Changing those (or any behaviour) shifts
+  the golden: rerun `python -m tests.unit.synthetic_day tests/fixtures/scenarios` and review the
+  diff of `expected.json`. Fixture files are `-text` in `.gitattributes` so hashes survive
+  Windows checkouts.
+- **Replay output must be new:** `replay --output` refuses a non-empty directory; every run
+  gets its own scratch database.
 - **Older code on a migrated database:** Phase 0 code still opens a database with 002+ tables
   (it only runs `CREATE TABLE IF NOT EXISTS` for 001), so rolling back the code is safe; the
   newer code refuses a database whose history names a migration it does not ship.

@@ -3,6 +3,17 @@
 Accepted design, pending implementation. Sources: [plan](plans/2026-11-02-build-plan.md)
 and [review §7](research/2026-11-02-architecture-soundness.md#7-top-changes-ranked-by-impact).
 
+## 2026-11-06 - Replay drives the real supervisor in virtual time
+
+Chosen: replay reuses `supervisor.run`, the executor and `build_pipeline` with a recorded
+broker and a virtual clock built from recorded cycle markers, one process lifetime per segment;
+inputs are injected per cycle by durable-write time. The replay of a capture reproduces the live
+run's compared tables exactly (tested against the recorded synthetic day, restart included).
+Overlays are separate labelled files whose sequences follow the injection order. Rejected:
+a separate replay engine (would test itself, not the desk), matching broker calls by global
+order only (brittle across harmless reordering; per-call occurrence is what must match), and
+falling back to live data on a mismatch.
+
 ## 2026-11-06 - Record at the writer boundary; SIP is separate enrichment
 
 Chosen: a capture starts with a one-transaction logical-state dump plus the journal position,

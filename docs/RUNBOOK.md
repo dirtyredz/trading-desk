@@ -79,3 +79,72 @@ The Alpaca dashboard shows only the account number. With `expected_account_id` e
 `Test-PaperBroker.ps1` performs a read-only `GET /v2/account` on the paper endpoint, prints
 the account number and UUID, then fails with the line to set in `config/paper.toml`.
 Start, close and every order path still refuse an empty or mismatched ID.
+
+## Phase 1 market-day recording
+
+Phase 1 acceptance needs one genuine market-day recording, finalized and replayed. It has
+not happened yet. Record-Day is the normal supervised writer with ingestion and recording
+on: it makes no automatic entries, existing positions keep normal protection and
+reconciliation, and it takes the same account mutex as Start-Desk (stop Start-Desk first;
+a second writer is refused). Output goes to the ignored
+`state/recordings/<session>/<capture-id>/`. Stop it with `Stop-Desk.ps1` like the normal desk.
+
+1. Install with `uv sync --locked`, then run the fast gate (CLAUDE.md "Fast gate", plus `uv build`).
+2. Run `Test-PaperBroker.ps1 -EnvFile <absolute-env-path>` without `-Submit`. Verify paper
+   identity, clock/calendar and available entitlements.
+3. Prepare a dated owner plan and calendar snapshot. Copy `config/morning-plan.example.json`
+   (illustrative only), set `"label": "owner"`, the session date, `created_at`/`expires_at`,
+   watchlist, levels and moves. Symbols must be in the universe (plus SPY); any risk-setting
+   field (qty, size, stop, target) is rejected. `config/calendars.json` is a labelled example
+   and drives nothing. An owner snapshot (`label` "owner", `source`, `retrieved_at`,
+   `coverage`, `symbols`, `earnings`, `fomc`) from a free earnings API enables earnings and
+   FOMC schedule slots; names outside coverage stay unknown.
+4. Before the open:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/owner/Record-Day.ps1 -EnvFile C:\abs\.env -Session 2026-11-09 -Plan C:\abs\plan.json
+```
+
+   `-DryRun` performs no broker access; `-Once` runs a single cycle.
+5. Observe through the close. Controlled reconnect or restart drills are explicit owner
+   actions; keep their gap evidence.
+6. After the close plus more than 15 minutes, finalize:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/owner/Record-Day.ps1 -Finalize state\recordings\2026-11-09\<capture-id> -EnvFile C:\abs\.env
+```
+
+   Finalize fetches historical SIP bars (labelled enrichment, never executable, exported to
+   `sip-enrichment.jsonl`), exports `events.jsonl`, `broker.jsonl` and `payloads/`, writes
+   `manifest.json` last, verifies every hash and marks the capture complete or incomplete.
+   It also writes `latency.json`: publication-to-first-receipt, revision-to-receipt and
+   receipt-to-durable-write (p95 < 1 s target reported met or not met), gaps, quote age and
+   spread by feed, subscription omissions and REST waiting; non-estimable measures say so.
+   Run too early, it reports SIP "not yet available"; run it again later. Missing SIP
+   entitlement is reported in coverage, never substituted.
+7. Replay without credentials (no `-EnvFile`; outbound network is refused):
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/owner/Invoke-Replay.ps1 -Fixture state\recordings\2026-11-09\<capture-id>
+```
+
+   Replay uses isolated scratch storage (default under ignored `state/replays/`), never the
+   live `state/desk.sqlite3`, and writes `replay-output.json`. If the fixture has
+   `expected.json` it compares and fails on any difference. `-Output <dir>` and `-DryRun`
+   are available. To keep a private golden, copy a reviewed `replay-output.json` to the
+   capture's `expected.json`; later replays then fail on any drift. The checked-in synthetic day (`tests/fixtures/scenarios/synthetic-day/`)
+   is replayed by the unit tests.
+
+Interruption: if Record-Day crashes or is stopped and restarted on the same session, the
+same capture resumes and a restart marker is recorded. An interrupted capture stays marked
+capturing/incomplete until finalized.
+
+Private artifacts: genuine recordings, their golden outputs and latency reports stay
+private (`state/` is git-ignored); keep them, do not commit them.
+
+`Get-DeskStatus.ps1` reports executor `ready` (broker reconciliation) separately from
+`ingestion_ready`, plus feed status, open gaps, pending and oldest pending jobs, queue
+depth, subscription omissions and budget pressure.
+
+Entitlement checks: news stream inclusion and the 30-symbol limit remain unverified until
+this recording; a REST read does not establish either.

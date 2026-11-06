@@ -1,7 +1,8 @@
 # Architecture
 
-Phase 0 execution is implemented and live-proven on paper; the research/data flow below
-remains the future design until Phase 1+ lands.
+Phase 0 execution is implemented and live-proven on paper. Phase 1 (ingestion, eligibility,
+gates, watchers, recording and replay) is implemented and offline-tested; see the Phase 1
+sections below. Triage, research and the control books in the data flow remain future design.
 Authority: [approved plan](plans/2026-11-02-build-plan.md),
 informed by the [architecture review](research/2026-11-02-architecture-soundness.md).
 
@@ -271,6 +272,31 @@ reports publication-to-first-receipt, revision-to-receipt, receipt-to-durable-wr
 p95 < 1 s, reported met or not), gap durations, quote age/spread by feed, subscription
 omissions and REST waiting; routing and queue delay are reported as not estimable.
 `007_recordings.sql` holds capture sessions, broker calls and the artifact inventory.
+
+## Phase 1 offline replay
+
+`replay --fixture DIR [--output DIR]` branches in `runtime/cli.py` before any credential
+loading. `evaluation/replay/fixture.load_fixture` verifies every manifest hash (and refuses a
+newer schema); labelled `overlays/<label>.jsonl` add synthetic observations without editing the
+capture. `runner.replay` refuses outbound sockets, needs a new or empty scratch directory
+(default `state/replays/<capture>-<time>/`, never the live database), restores
+`initial-state.json`, reserves the journal sequence at the boundary, and splits the recorded
+markers into process lifetimes at `restart`. Each lifetime gets a fresh `Executor` over a
+`RecordedBroker` (responses matched by operation, canonical arguments and occurrence; an
+unrecorded call raises `ReplayMismatch`, a recorded failure is re-raised with its HTTP status)
+and the same `runtime/pipeline.build_pipeline` stack without ingestion, driven by the real
+`supervisor.run` on a `VirtualClock` of the recorded cycle times. In each cycle's background step
+the inputs persisted before the next recorded cycle are journaled with their original times
+(gap opens and closes at their own times), then the pipeline runs; an input written more than
+60 s after the cycle that would see it is refused as look-ahead. SIP enrichment never enters
+operational replay. The output (`replay-output.json`) is the compared tables of the final state
+(intents, orders, fills, activity, offsets, gaps, facts, opportunities and dispositions, gate
+rows, outbox, slots, watcher state), the broker-call accounting and the latency summary; with
+the capture's own run identity it is byte-stable across runs. A fixture's `expected.json` is
+its golden. The checked-in synthetic day (`tests/fixtures/scenarios/synthetic-day`, built by
+`tests/unit/synthetic_day.py`) covers a partial fill and its OCO protection, duplicate and revised
+news, a reconnect gap, the five-minute late-receipt boundary, a level trigger inside a
+cooldown, an SPY move, a process restart, a stale-quote overlay and the session-close exit.
 
 ## Phase 1 storage (delivered so far)
 

@@ -7,8 +7,12 @@ from pathlib import Path
 
 from trading_desk.broker.discovery import require_configured_id
 from trading_desk.broker.errors import describe_error
+from trading_desk.config.gates import load_gates
 from trading_desk.config.secrets import credentials
 from trading_desk.config.settings import load_settings
+from trading_desk.config.strategy import load_strategy
+from trading_desk.evaluation.replay.fixture import load_fixture
+from trading_desk.evaluation.replay.runner import differences, replay
 from trading_desk.runtime.assembly import assemble, open_desk
 from trading_desk.runtime.health import status
 from trading_desk.runtime.logging import configure
@@ -31,6 +35,7 @@ def main() -> int:
             "close",
             "paper-check",
             "record-day",
+            "replay",
         ],
     )
     parser.add_argument("--root", type=Path, default=Path.cwd())
@@ -43,12 +48,17 @@ def main() -> int:
     parser.add_argument("--session", type=date.fromisoformat)
     parser.add_argument("--plan", type=Path)
     parser.add_argument("--finalize", type=Path, metavar="CAPTURE_DIR")
+    parser.add_argument("--fixture", type=Path)
+    parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     configure()
     root = args.root.resolve()
     try:
         if args.command == "validate":
             load_settings(root)
+        elif args.command == "replay":
+            # Offline: branches before any credential or live assembly.
+            _replay(root, args.fixture, args.output)
         elif args.command == "status":
             print(json.dumps(status(root / "state/desk.sqlite3"), indent=2))
         elif args.command in {"stop", "kill"}:
@@ -96,6 +106,36 @@ def main() -> int:
     except Exception as exc:
         print(f"FAILED: broker/storage operation ({describe_error(exc)}); entries remain blocked")
         return 2
+
+
+def _replay(root: Path, fixture_dir: Path | None, output: Path | None) -> None:
+    if fixture_dir is None:
+        raise ValueError("replay needs --fixture DIR")
+    fixture = load_fixture(fixture_dir.resolve())
+    stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
+    scratch = (
+        output or root / "state/replays" / f"{fixture.manifest.capture_id}-{stamp}"
+    ).resolve()
+    if (root / "state/desk.sqlite3").resolve().parent == scratch:
+        raise ValueError("replay output must not be the live state directory")
+    metadata = dict(fixture.initial_state["metadata"]["rows"])
+    settings = load_settings(root).model_copy(
+        update={"expected_account_id": metadata.get("account_id", "replay")}
+    )
+    result = replay(fixture, scratch, settings, load_strategy(root), load_gates(root))
+    (scratch / "replay-output.json").write_text(
+        json.dumps(result, indent=1, sort_keys=True) + "\n", encoding="utf-8"
+    )
+    if result["broker"]["unconsumed"]:
+        raise ValueError(
+            "replay diverged: recorded broker calls were never made: "
+            + "; ".join(result["broker"]["unconsumed"][:5])
+        )
+    if fixture.expected is not None:
+        found = differences(fixture.expected, result)
+        if found:
+            raise ValueError("replay differs from expected.json: " + ", ".join(found))
+    print(f"Replayed {fixture.manifest.capture_id} into {scratch}")
 
 
 def _record(

@@ -1,0 +1,1322 @@
+{
+ "broker": {
+  "served": 134,
+  "unconsumed": []
+ },
+ "capture_id": "synthetic-day",
+ "designation": "synthetic",
+ "latency": {
+  "durable_write_to_routing": {
+   "estimable": false,
+   "reason": "routing is stamped at the observation cutoff for deterministic replay"
+  },
+  "gap_duration": {
+   "by_feed": {
+    "alpaca-news": 1
+   },
+   "count": 1,
+   "estimable": true,
+   "max": 60.0,
+   "open": 0,
+   "p50": 60.0,
+   "p95": 60.0
+  },
+  "market_symbols_observed": 3,
+  "publication_to_first_receipt": {
+   "count": 4,
+   "estimable": true,
+   "max": 300.000001,
+   "p50": 31.0,
+   "p95": 300.000001
+  },
+  "queue_delay": {
+   "estimable": false,
+   "reason": "stream receipt is stamped on arrival; queueing is inside receipt-to-write"
+  },
+  "quote_age_by_feed": {
+   "iex": {
+    "count": 4,
+    "estimable": true,
+    "max": 15.2,
+    "p50": 0.2,
+    "p95": 15.2
+   }
+  },
+  "quote_spread_pct_by_feed": {
+   "iex": {
+    "count": 4,
+    "estimable": true,
+    "max": 0.019897,
+    "p50": 0.004878,
+    "p95": 0.019897
+   }
+  },
+  "receipt_to_durable_write": {
+   "count": 14,
+   "estimable": true,
+   "max": 306.0,
+   "p50": 5.0,
+   "p95": 306.0,
+   "target_met": false,
+   "target_p95_seconds": 1.0
+  },
+  "rest_waiting": {
+   "estimable": false,
+   "reason": "no budget stats recorded"
+  },
+  "revision_update_to_receipt": {
+   "count": 1,
+   "estimable": true,
+   "max": 32.0,
+   "p50": 32.0,
+   "p95": 32.0
+  },
+  "subscription_omitted": "not recorded in this capture"
+ },
+ "overlays": [
+  "stale-quote"
+ ],
+ "session": "2026-11-02",
+ "state": {
+  "activity": {
+   "columns": [
+    "seq",
+    "kind",
+    "at",
+    "detail"
+   ],
+   "rows": [
+    [
+     1,
+     "entry_attempt",
+     "2026-11-02T15:00:00+00:00",
+     "diag-aapl"
+    ],
+    [
+     2,
+     "protect_partial",
+     "2026-11-02T10:00:20-05:00",
+     "diag-aapl: 5/12"
+    ],
+    [
+     3,
+     "kill",
+     "2026-11-02T15:45:10-05:00",
+     "protection recovery: AAPL"
+    ],
+    [
+     4,
+     "kill",
+     "2026-11-02T16:15:05-05:00",
+     "protection recovery: AAPL"
+    ]
+   ]
+  },
+  "budget_reservations": {
+   "columns": [
+    "operation_id",
+    "kind",
+    "day",
+    "month",
+    "reserved_cost",
+    "status",
+    "actual_cost",
+    "created_at",
+    "updated_at"
+   ],
+   "rows": []
+  },
+  "consumer_offsets": {
+   "columns": [
+    "consumer",
+    "seq",
+    "updated_at"
+   ],
+   "rows": [
+    [
+     "strategy",
+     13,
+     "2026-11-02T10:55:06-05:00"
+    ],
+    [
+     "watcher:market",
+     14,
+     "2026-11-02T10:55:06-05:00"
+    ]
+   ]
+  },
+  "feed_gaps": {
+   "columns": [
+    "gap_id",
+    "feed",
+    "generation",
+    "cause",
+    "started_at",
+    "ended_at",
+    "recovery",
+    "unresolved"
+   ],
+   "rows": [
+    [
+     1,
+     "alpaca-news",
+     2,
+     "disconnect",
+     "2026-11-02T10:06:05.500000-05:00",
+     "2026-11-02T10:07:05.500000-05:00",
+     "generation 3: backfilled through 10:07:05",
+     null
+    ]
+   ]
+  },
+  "fills": {
+   "columns": [
+    "order_id",
+    "cumulative_qty",
+    "delta_qty",
+    "notional",
+    "haircut",
+    "at"
+   ],
+   "rows": [
+    [
+     "td-5814ef39d51a8e6fb928d3375cacdb6be2a9aa5b",
+     "5",
+     "5",
+     "500.00",
+     "0.25",
+     "2026-11-02T10:00:10-05:00"
+    ],
+    [
+     "td-34f19e088bc318cf383fa8aab80edd83eb60e907",
+     "5",
+     "5",
+     "500",
+     "0.25",
+     "2026-11-02T15:45:10-05:00"
+    ]
+   ]
+  },
+  "gate_cooldowns": {
+   "columns": [
+    "cooldown_key",
+    "until",
+    "job_id"
+   ],
+   "rows": [
+    [
+     "held_position:AAPL",
+     "2026-11-02T21:00:05.000000+00:00",
+     "job:trigger:positions:order:td-34f19e088bc318cf383fa8aab80edd83eb60e907:new:0"
+    ],
+    [
+     "primary_news:MSFT",
+     "2026-11-02T16:01:06.000000+00:00",
+     "job:story:benzinga:a1:2026-11-02"
+    ],
+    [
+     "primary_news:NVDA",
+     "2026-11-02T16:07:06.000000+00:00",
+     "job:story:benzinga:b1:2026-11-02"
+    ],
+    [
+     "primary_news:GOOGL",
+     "2026-11-02T16:55:06.000000+00:00",
+     "job:story:benzinga:d1:2026-11-02"
+    ]
+   ]
+  },
+  "gate_dedupe": {
+   "columns": [
+    "dedupe_key",
+    "job_id",
+    "accepted_at"
+   ],
+   "rows": [
+    [
+     "trigger:positions:position:AAPL:0->5:2026-11-02T10:00:10-05:00",
+     "job:trigger:positions:position:AAPL:0->5:2026-11-02T10:00:10-05:00",
+     "2026-11-02T15:00:10.000000+00:00"
+    ],
+    [
+     "trigger:schedule:hourly:2026-11-02:10:00",
+     "job:trigger:schedule:hourly:2026-11-02:10:00",
+     "2026-11-02T15:00:10.000000+00:00"
+    ],
+    [
+     "story:benzinga:a1:2026-11-02",
+     "job:story:benzinga:a1:2026-11-02",
+     "2026-11-02T15:01:06.000000+00:00"
+    ],
+    [
+     "story:benzinga:b1:2026-11-02",
+     "job:story:benzinga:b1:2026-11-02",
+     "2026-11-02T15:07:06.000000+00:00"
+    ],
+    [
+     "trigger:moves:SPY:5m:0.01:bar:SPY:2026-11-02T10:13:00-05:00",
+     "job:trigger:moves:SPY:5m:0.01:bar:SPY:2026-11-02T10:13:00-05:00",
+     "2026-11-02T15:16:05.000000+00:00"
+    ],
+    [
+     "story:benzinga:d1:2026-11-02",
+     "job:story:benzinga:d1:2026-11-02",
+     "2026-11-02T15:55:06.000000+00:00"
+    ],
+    [
+     "trigger:schedule:hourly:2026-11-02:11:00",
+     "job:trigger:schedule:hourly:2026-11-02:11:00",
+     "2026-11-02T16:00:05.000000+00:00"
+    ],
+    [
+     "trigger:schedule:hourly:2026-11-02:12:00",
+     "job:trigger:schedule:hourly:2026-11-02:12:00",
+     "2026-11-02T17:00:05.000000+00:00"
+    ],
+    [
+     "trigger:schedule:hourly:2026-11-02:13:00",
+     "job:trigger:schedule:hourly:2026-11-02:13:00",
+     "2026-11-02T18:00:05.000000+00:00"
+    ],
+    [
+     "trigger:schedule:hourly:2026-11-02:14:00",
+     "job:trigger:schedule:hourly:2026-11-02:14:00",
+     "2026-11-02T19:00:05.000000+00:00"
+    ],
+    [
+     "trigger:schedule:hourly:2026-11-02:15:00",
+     "job:trigger:schedule:hourly:2026-11-02:15:00",
+     "2026-11-02T20:00:05.000000+00:00"
+    ],
+    [
+     "trigger:positions:order:td-34f19e088bc318cf383fa8aab80edd83eb60e907:new:0",
+     "job:trigger:positions:order:td-34f19e088bc318cf383fa8aab80edd83eb60e907:new:0",
+     "2026-11-02T20:45:05.000000+00:00"
+    ],
+    [
+     "trigger:schedule:end_of_day:2026-11-02:16:15",
+     "job:trigger:schedule:end_of_day:2026-11-02:16:15",
+     "2026-11-02T21:15:05.000000+00:00"
+    ]
+   ]
+  },
+  "gate_jobs": {
+   "columns": [
+    "seq",
+    "job_id",
+    "kind",
+    "source_ref",
+    "priority",
+    "due_at",
+    "deadline",
+    "status",
+    "lease_generation",
+    "lease_expires_at",
+    "updated_at"
+   ],
+   "rows": [
+    [
+     1,
+     "job:trigger:positions:position:AAPL:0->5:2026-11-02T10:00:10-05:00",
+     "held_position",
+     "positions:position:AAPL:0->5:2026-11-02T10:00:10-05:00",
+     0,
+     "2026-11-02T15:00:10.000000+00:00",
+     "2026-11-02T15:30:10.000000+00:00",
+     "expired",
+     0,
+     null,
+     "2026-11-02T15:55:05.000000+00:00"
+    ],
+    [
+     2,
+     "job:trigger:schedule:hourly:2026-11-02:10:00",
+     "schedule",
+     "schedule:hourly:2026-11-02:10:00",
+     2,
+     "2026-11-02T15:00:00.000000+00:00",
+     "2026-11-02T15:15:00.000000+00:00",
+     "expired",
+     0,
+     null,
+     "2026-11-02T15:16:05.000000+00:00"
+    ],
+    [
+     3,
+     "job:story:benzinga:a1:2026-11-02",
+     "primary_news",
+     "opp-371823f389ad5cb5b2aca2df7e006821",
+     1,
+     "2026-11-02T15:16:00.000000+00:00",
+     "2026-11-02T15:31:00.000000+00:00",
+     "expired",
+     0,
+     null,
+     "2026-11-02T15:55:05.000000+00:00"
+    ],
+    [
+     4,
+     "job:story:benzinga:b1:2026-11-02",
+     "primary_news",
+     "opp-409fa41d35e8eaca5e694e969b132a27",
+     1,
+     "2026-11-02T15:21:30.000000+00:00",
+     "2026-11-02T15:36:30.000000+00:00",
+     "expired",
+     0,
+     null,
+     "2026-11-02T15:55:05.000000+00:00"
+    ],
+    [
+     5,
+     "job:trigger:moves:SPY:5m:0.01:bar:SPY:2026-11-02T10:13:00-05:00",
+     "schedule",
+     "moves:SPY:5m:0.01:bar:SPY:2026-11-02T10:13:00-05:00",
+     2,
+     "2026-11-02T15:14:00.000000+00:00",
+     "2026-11-02T15:29:00.000000+00:00",
+     "expired",
+     0,
+     null,
+     "2026-11-02T15:55:05.000000+00:00"
+    ],
+    [
+     6,
+     "job:story:benzinga:d1:2026-11-02",
+     "primary_news",
+     "opp-a96b7e3242fae7cf25fddb11b83f25ad",
+     1,
+     "2026-11-02T16:05:00.000000+00:00",
+     "2026-11-02T16:20:00.000000+00:00",
+     "expired",
+     0,
+     null,
+     "2026-11-02T17:00:05.000000+00:00"
+    ],
+    [
+     7,
+     "job:trigger:schedule:hourly:2026-11-02:11:00",
+     "schedule",
+     "schedule:hourly:2026-11-02:11:00",
+     2,
+     "2026-11-02T16:00:00.000000+00:00",
+     "2026-11-02T16:15:00.000000+00:00",
+     "expired",
+     0,
+     null,
+     "2026-11-02T17:00:05.000000+00:00"
+    ],
+    [
+     8,
+     "job:trigger:schedule:hourly:2026-11-02:12:00",
+     "schedule",
+     "schedule:hourly:2026-11-02:12:00",
+     2,
+     "2026-11-02T17:00:00.000000+00:00",
+     "2026-11-02T17:15:00.000000+00:00",
+     "expired",
+     0,
+     null,
+     "2026-11-02T18:00:05.000000+00:00"
+    ],
+    [
+     9,
+     "job:trigger:schedule:hourly:2026-11-02:13:00",
+     "schedule",
+     "schedule:hourly:2026-11-02:13:00",
+     2,
+     "2026-11-02T18:00:00.000000+00:00",
+     "2026-11-02T18:15:00.000000+00:00",
+     "expired",
+     0,
+     null,
+     "2026-11-02T19:00:05.000000+00:00"
+    ],
+    [
+     10,
+     "job:trigger:schedule:hourly:2026-11-02:14:00",
+     "schedule",
+     "schedule:hourly:2026-11-02:14:00",
+     2,
+     "2026-11-02T19:00:00.000000+00:00",
+     "2026-11-02T19:15:00.000000+00:00",
+     "expired",
+     0,
+     null,
+     "2026-11-02T20:00:05.000000+00:00"
+    ],
+    [
+     11,
+     "job:trigger:schedule:hourly:2026-11-02:15:00",
+     "schedule",
+     "schedule:hourly:2026-11-02:15:00",
+     2,
+     "2026-11-02T20:00:00.000000+00:00",
+     "2026-11-02T20:15:00.000000+00:00",
+     "expired",
+     0,
+     null,
+     "2026-11-02T20:45:05.000000+00:00"
+    ],
+    [
+     12,
+     "job:trigger:positions:order:td-34f19e088bc318cf383fa8aab80edd83eb60e907:new:0",
+     "held_position",
+     "positions:order:td-34f19e088bc318cf383fa8aab80edd83eb60e907:new:0",
+     0,
+     "2026-11-02T20:45:05.000000+00:00",
+     "2026-11-02T21:15:05.000000+00:00",
+     "expired",
+     0,
+     null,
+     "2026-11-02T21:15:05.000000+00:00"
+    ],
+    [
+     13,
+     "job:trigger:schedule:end_of_day:2026-11-02:16:15",
+     "schedule",
+     "schedule:end_of_day:2026-11-02:16:15",
+     2,
+     "2026-11-02T21:15:00.000000+00:00",
+     "2026-11-02T21:30:00.000000+00:00",
+     "pending",
+     0,
+     null,
+     "2026-11-02T21:15:05.000000+00:00"
+    ]
+   ]
+  },
+  "gate_transitions": {
+   "columns": [
+    "seq",
+    "job_id",
+    "source_ref",
+    "at",
+    "transition",
+    "reason"
+   ],
+   "rows": [
+    [
+     1,
+     "job:trigger:positions:position:AAPL:0->5:2026-11-02T10:00:10-05:00",
+     "positions:position:AAPL:0->5:2026-11-02T10:00:10-05:00",
+     "2026-11-02T15:00:10.000000+00:00",
+     "created",
+     "held_position"
+    ],
+    [
+     2,
+     null,
+     "positions:order:td-5814ef39d51a8e6fb928d3375cacdb6be2a9aa5b:partially_filled:5",
+     "2026-11-02T15:00:10.000000+00:00",
+     "suppressed",
+     "cooldown until 2026-11-02T15:15:10.000000+00:00 after job:trigger:positions:position:AAPL:0->5:2026-11-02T10:00:10-05:00"
+    ],
+    [
+     3,
+     "job:trigger:schedule:hourly:2026-11-02:10:00",
+     "schedule:hourly:2026-11-02:10:00",
+     "2026-11-02T15:00:10.000000+00:00",
+     "created",
+     "schedule"
+    ],
+    [
+     4,
+     null,
+     "positions:order:td-5814ef39d51a8e6fb928d3375cacdb6be2a9aa5b:canceled:5",
+     "2026-11-02T15:00:20.000000+00:00",
+     "suppressed",
+     "cooldown until 2026-11-02T15:15:10.000000+00:00 after job:trigger:positions:position:AAPL:0->5:2026-11-02T10:00:10-05:00"
+    ],
+    [
+     5,
+     null,
+     "positions:order:td-dc76bd9ac9511e9e25394575c7a423bbf0ed98e9:new:0",
+     "2026-11-02T15:00:20.000000+00:00",
+     "suppressed",
+     "cooldown until 2026-11-02T15:15:10.000000+00:00 after job:trigger:positions:position:AAPL:0->5:2026-11-02T10:00:10-05:00"
+    ],
+    [
+     6,
+     null,
+     "positions:order:td-dc76bd9ac9511e9e25394575c7a423bbf0ed98e9stop:held:0",
+     "2026-11-02T15:00:20.000000+00:00",
+     "suppressed",
+     "cooldown until 2026-11-02T15:15:10.000000+00:00 after job:trigger:positions:position:AAPL:0->5:2026-11-02T10:00:10-05:00"
+    ],
+    [
+     7,
+     "job:story:benzinga:a1:2026-11-02",
+     "opp-371823f389ad5cb5b2aca2df7e006821",
+     "2026-11-02T15:01:06.000000+00:00",
+     "created",
+     "primary_news"
+    ],
+    [
+     8,
+     null,
+     "opp-45d8a76cca4a4376b9e99da6ff1450d0",
+     "2026-11-02T15:05:06.000000+00:00",
+     "suppressed",
+     "duplicate of job:story:benzinga:a1:2026-11-02"
+    ],
+    [
+     9,
+     null,
+     "levels:AAPL:above:101:quote:AAPL:2026-11-02T10:05:03-05:00",
+     "2026-11-02T15:05:05.000000+00:00",
+     "suppressed",
+     "cooldown until 2026-11-02T15:15:10.000000+00:00 after job:trigger:positions:position:AAPL:0->5:2026-11-02T10:00:10-05:00"
+    ],
+    [
+     10,
+     "job:story:benzinga:b1:2026-11-02",
+     "opp-409fa41d35e8eaca5e694e969b132a27",
+     "2026-11-02T15:07:06.000000+00:00",
+     "created",
+     "primary_news"
+    ],
+    [
+     11,
+     "job:trigger:moves:SPY:5m:0.01:bar:SPY:2026-11-02T10:13:00-05:00",
+     "moves:SPY:5m:0.01:bar:SPY:2026-11-02T10:13:00-05:00",
+     "2026-11-02T15:16:05.000000+00:00",
+     "created",
+     "schedule"
+    ],
+    [
+     12,
+     "job:trigger:schedule:hourly:2026-11-02:10:00",
+     "schedule:hourly:2026-11-02:10:00",
+     "2026-11-02T15:16:05.000000+00:00",
+     "expired",
+     "deadline passed"
+    ],
+    [
+     13,
+     "job:story:benzinga:d1:2026-11-02",
+     "opp-a96b7e3242fae7cf25fddb11b83f25ad",
+     "2026-11-02T15:55:06.000000+00:00",
+     "created",
+     "primary_news"
+    ],
+    [
+     14,
+     "job:trigger:positions:position:AAPL:0->5:2026-11-02T10:00:10-05:00",
+     "positions:position:AAPL:0->5:2026-11-02T10:00:10-05:00",
+     "2026-11-02T15:55:05.000000+00:00",
+     "expired",
+     "deadline passed"
+    ],
+    [
+     15,
+     "job:story:benzinga:a1:2026-11-02",
+     "opp-371823f389ad5cb5b2aca2df7e006821",
+     "2026-11-02T15:55:05.000000+00:00",
+     "expired",
+     "deadline passed"
+    ],
+    [
+     16,
+     "job:story:benzinga:b1:2026-11-02",
+     "opp-409fa41d35e8eaca5e694e969b132a27",
+     "2026-11-02T15:55:05.000000+00:00",
+     "expired",
+     "deadline passed"
+    ],
+    [
+     17,
+     "job:trigger:moves:SPY:5m:0.01:bar:SPY:2026-11-02T10:13:00-05:00",
+     "moves:SPY:5m:0.01:bar:SPY:2026-11-02T10:13:00-05:00",
+     "2026-11-02T15:55:05.000000+00:00",
+     "expired",
+     "deadline passed"
+    ],
+    [
+     18,
+     "job:trigger:schedule:hourly:2026-11-02:11:00",
+     "schedule:hourly:2026-11-02:11:00",
+     "2026-11-02T16:00:05.000000+00:00",
+     "created",
+     "schedule"
+    ],
+    [
+     19,
+     "job:trigger:schedule:hourly:2026-11-02:12:00",
+     "schedule:hourly:2026-11-02:12:00",
+     "2026-11-02T17:00:05.000000+00:00",
+     "created",
+     "schedule"
+    ],
+    [
+     20,
+     "job:story:benzinga:d1:2026-11-02",
+     "opp-a96b7e3242fae7cf25fddb11b83f25ad",
+     "2026-11-02T17:00:05.000000+00:00",
+     "expired",
+     "deadline passed"
+    ],
+    [
+     21,
+     "job:trigger:schedule:hourly:2026-11-02:11:00",
+     "schedule:hourly:2026-11-02:11:00",
+     "2026-11-02T17:00:05.000000+00:00",
+     "expired",
+     "deadline passed"
+    ],
+    [
+     22,
+     "job:trigger:schedule:hourly:2026-11-02:13:00",
+     "schedule:hourly:2026-11-02:13:00",
+     "2026-11-02T18:00:05.000000+00:00",
+     "created",
+     "schedule"
+    ],
+    [
+     23,
+     "job:trigger:schedule:hourly:2026-11-02:12:00",
+     "schedule:hourly:2026-11-02:12:00",
+     "2026-11-02T18:00:05.000000+00:00",
+     "expired",
+     "deadline passed"
+    ],
+    [
+     24,
+     "job:trigger:schedule:hourly:2026-11-02:14:00",
+     "schedule:hourly:2026-11-02:14:00",
+     "2026-11-02T19:00:05.000000+00:00",
+     "created",
+     "schedule"
+    ],
+    [
+     25,
+     "job:trigger:schedule:hourly:2026-11-02:13:00",
+     "schedule:hourly:2026-11-02:13:00",
+     "2026-11-02T19:00:05.000000+00:00",
+     "expired",
+     "deadline passed"
+    ],
+    [
+     26,
+     "job:trigger:schedule:hourly:2026-11-02:15:00",
+     "schedule:hourly:2026-11-02:15:00",
+     "2026-11-02T20:00:05.000000+00:00",
+     "created",
+     "schedule"
+    ],
+    [
+     27,
+     "job:trigger:schedule:hourly:2026-11-02:14:00",
+     "schedule:hourly:2026-11-02:14:00",
+     "2026-11-02T20:00:05.000000+00:00",
+     "expired",
+     "deadline passed"
+    ],
+    [
+     28,
+     "job:trigger:positions:order:td-34f19e088bc318cf383fa8aab80edd83eb60e907:new:0",
+     "positions:order:td-34f19e088bc318cf383fa8aab80edd83eb60e907:new:0",
+     "2026-11-02T20:45:05.000000+00:00",
+     "created",
+     "held_position"
+    ],
+    [
+     29,
+     "job:trigger:schedule:hourly:2026-11-02:15:00",
+     "schedule:hourly:2026-11-02:15:00",
+     "2026-11-02T20:45:05.000000+00:00",
+     "expired",
+     "deadline passed"
+    ],
+    [
+     30,
+     null,
+     "positions:position:AAPL:5->0:2026-11-02T15:45:10-05:00",
+     "2026-11-02T20:45:10.000000+00:00",
+     "suppressed",
+     "cooldown until 2026-11-02T21:00:05.000000+00:00 after job:trigger:positions:order:td-34f19e088bc318cf383fa8aab80edd83eb60e907:new:0"
+    ],
+    [
+     31,
+     null,
+     "positions:order:td-34f19e088bc318cf383fa8aab80edd83eb60e907:filled:5",
+     "2026-11-02T20:45:10.000000+00:00",
+     "suppressed",
+     "cooldown until 2026-11-02T21:00:05.000000+00:00 after job:trigger:positions:order:td-34f19e088bc318cf383fa8aab80edd83eb60e907:new:0"
+    ],
+    [
+     32,
+     "job:trigger:schedule:end_of_day:2026-11-02:16:15",
+     "schedule:end_of_day:2026-11-02:16:15",
+     "2026-11-02T21:15:05.000000+00:00",
+     "created",
+     "schedule"
+    ],
+    [
+     33,
+     "job:trigger:positions:order:td-34f19e088bc318cf383fa8aab80edd83eb60e907:new:0",
+     "positions:order:td-34f19e088bc318cf383fa8aab80edd83eb60e907:new:0",
+     "2026-11-02T21:15:05.000000+00:00",
+     "expired",
+     "deadline passed"
+    ]
+   ]
+  },
+  "intents": {
+   "columns": [
+    "intent_id",
+    "client_id",
+    "payload"
+   ],
+   "rows": [
+    [
+     "diag-aapl",
+     "td-5814ef39d51a8e6fb928d3375cacdb6be2a9aa5b",
+     "{\"schema_version\":1,\"mode\":\"paper\",\"run_id\":\"diagnostic\",\"correlation_id\":\"diag-aapl\",\"intent_id\":\"diag-aapl\",\"client_id\":\"td-5814ef39d51a8e6fb928d3375cacdb6be2a9aa5b\",\"symbol\":\"AAPL\",\"kind\":\"entry\",\"side\":\"buy\",\"qty\":12,\"limit\":\"100.00\",\"stop\":\"98.00\",\"target\":\"104.00\",\"created_at\":\"2026-11-02T15:00:00Z\",\"session\":\"2026-11-02\",\"cancel_at\":\"2026-11-02T15:00:30Z\",\"submit_before\":\"2026-11-02T10:00:03-05:00\",\"exit_at\":\"2026-11-02T20:45:00Z\",\"holding\":\"intraday\",\"state\":\"canceled\",\"filled_qty\":\"5\",\"protection_at\":\"2026-11-02T10:00:15-05:00\",\"opened_at\":\"2026-11-02T10:00:10-05:00\",\"closed_at\":\"2026-11-02T15:45:10-05:00\"}"
+    ],
+    [
+     "protect-diag-aapl",
+     "td-dc76bd9ac9511e9e25394575c7a423bbf0ed98e9",
+     "{\"schema_version\":1,\"mode\":\"paper\",\"run_id\":\"diagnostic\",\"correlation_id\":\"protect-diag-aapl\",\"intent_id\":\"protect-diag-aapl\",\"client_id\":\"td-dc76bd9ac9511e9e25394575c7a423bbf0ed98e9\",\"symbol\":\"AAPL\",\"kind\":\"protect\",\"side\":\"sell\",\"qty\":5,\"limit\":\"104.00\",\"stop\":\"98.00\",\"target\":\"104.00\",\"created_at\":\"2026-11-02T10:00:20-05:00\",\"session\":\"2026-11-02\",\"cancel_at\":\"2026-11-02T20:45:00Z\",\"submit_before\":null,\"exit_at\":\"2026-11-02T20:45:00Z\",\"holding\":\"intraday\",\"state\":\"canceled\",\"filled_qty\":\"0\",\"protection_at\":null,\"opened_at\":null,\"closed_at\":null}"
+    ],
+    [
+     "exit-AAPL-0",
+     "td-34f19e088bc318cf383fa8aab80edd83eb60e907",
+     "{\"schema_version\":1,\"mode\":\"paper\",\"run_id\":\"diagnostic\",\"correlation_id\":\"exit-AAPL-0\",\"intent_id\":\"exit-AAPL-0\",\"client_id\":\"td-34f19e088bc318cf383fa8aab80edd83eb60e907\",\"symbol\":\"AAPL\",\"kind\":\"exit\",\"side\":\"sell\",\"qty\":5,\"limit\":\"100\",\"stop\":\"100\",\"target\":\"100\",\"created_at\":\"2026-11-02T15:45:05-05:00\",\"session\":\"2026-11-02\",\"cancel_at\":\"2026-11-02T15:45:35-05:00\",\"submit_before\":null,\"exit_at\":\"2026-11-02T15:45:05-05:00\",\"holding\":\"intraday\",\"state\":\"filled\",\"filled_qty\":\"5\",\"protection_at\":\"2026-11-02T15:45:15-05:00\",\"opened_at\":\"2026-11-02T15:45:10-05:00\",\"closed_at\":null}"
+    ]
+   ]
+  },
+  "news_facts": {
+   "columns": [
+    "event_id",
+    "parser_version",
+    "observation_seq",
+    "category",
+    "payload_hash",
+    "payload"
+   ],
+   "rows": [
+    [
+     "alpaca-news:benzinga:a1:2026-11-02T10:01:00-05:00",
+     "numeric-1",
+     1,
+     "earnings",
+     "26b2341fc6942a24050dc274881117c6e0f9f313a6ebff6a099b31d4c19685e5",
+     "{\"schema_version\":1,\"mode\":\"paper\",\"run_id\":\"synthetic\",\"correlation_id\":\"alpaca-news:a1\",\"event_id\":\"alpaca-news:benzinga:a1:2026-11-02T10:01:00-05:00\",\"observation_seq\":1,\"parser_version\":\"numeric-1\",\"category\":\"earnings\",\"facts\":[{\"schema_version\":1,\"mode\":\"paper\",\"run_id\":\"diagnostic\",\"correlation_id\":\"headline\",\"kind\":\"earnings\",\"metric\":\"EPS\",\"period\":\"Q3\",\"unit\":\"USD\",\"value\":\"3.10\",\"value_high\":null,\"comparator\":\"2.90\",\"comparator_high\":null,\"field\":\"headline\",\"start\":8,\"end\":38,\"context\":\"\"}],\"abstentions\":[]}"
+    ],
+    [
+     "alpaca-news:benzinga:a1:2026-11-02T10:04:30-05:00",
+     "numeric-1",
+     3,
+     "earnings",
+     "1d22a3aa991ea3743b5a6c4afa6a59c52e891c519c27b1fd7ee133ac40e09c5d",
+     "{\"schema_version\":1,\"mode\":\"paper\",\"run_id\":\"synthetic\",\"correlation_id\":\"alpaca-news:a1\",\"event_id\":\"alpaca-news:benzinga:a1:2026-11-02T10:04:30-05:00\",\"observation_seq\":3,\"parser_version\":\"numeric-1\",\"category\":\"earnings\",\"facts\":[{\"schema_version\":1,\"mode\":\"paper\",\"run_id\":\"diagnostic\",\"correlation_id\":\"headline\",\"kind\":\"earnings\",\"metric\":\"EPS\",\"period\":\"Q3\",\"unit\":\"USD\",\"value\":\"3.10\",\"value_high\":null,\"comparator\":\"2.90\",\"comparator_high\":null,\"field\":\"headline\",\"start\":8,\"end\":38,\"context\":\"\"}],\"abstentions\":[]}"
+    ],
+    [
+     "alpaca-news:benzinga:b1:2026-11-02T10:06:30-05:00",
+     "numeric-1",
+     5,
+     "earnings",
+     "295d07c4cb0a5cb2d69925f486daca9c3ca6420132ecc0cde3fc5eede0e54722",
+     "{\"schema_version\":1,\"mode\":\"paper\",\"run_id\":\"synthetic\",\"correlation_id\":\"alpaca-news:b1\",\"event_id\":\"alpaca-news:benzinga:b1:2026-11-02T10:06:30-05:00\",\"observation_seq\":5,\"parser_version\":\"numeric-1\",\"category\":\"earnings\",\"facts\":[{\"schema_version\":1,\"mode\":\"paper\",\"run_id\":\"diagnostic\",\"correlation_id\":\"headline\",\"kind\":\"earnings\",\"metric\":\"EPS\",\"period\":\"Q3\",\"unit\":\"USD\",\"value\":\"3.10\",\"value_high\":null,\"comparator\":\"2.90\",\"comparator_high\":null,\"field\":\"headline\",\"start\":8,\"end\":38,\"context\":\"\"}],\"abstentions\":[]}"
+    ],
+    [
+     "alpaca-news:benzinga:c1:2026-11-02T10:50:00-05:00",
+     "numeric-1",
+     12,
+     "earnings",
+     "0a7ee6d6700baeaf4b1c2ffb89d08ee0bd1de813205e67c4e665e719e0f7a1f5",
+     "{\"schema_version\":1,\"mode\":\"paper\",\"run_id\":\"synthetic\",\"correlation_id\":\"alpaca-news:c1\",\"event_id\":\"alpaca-news:benzinga:c1:2026-11-02T10:50:00-05:00\",\"observation_seq\":12,\"parser_version\":\"numeric-1\",\"category\":\"earnings\",\"facts\":[{\"schema_version\":1,\"mode\":\"paper\",\"run_id\":\"diagnostic\",\"correlation_id\":\"headline\",\"kind\":\"earnings\",\"metric\":\"EPS\",\"period\":\"Q3\",\"unit\":\"USD\",\"value\":\"3.10\",\"value_high\":null,\"comparator\":\"2.90\",\"comparator_high\":null,\"field\":\"headline\",\"start\":8,\"end\":38,\"context\":\"\"}],\"abstentions\":[]}"
+    ],
+    [
+     "alpaca-news:benzinga:d1:2026-11-02T10:50:00-05:00",
+     "numeric-1",
+     13,
+     "earnings",
+     "7ee7d25b289e9196dd60aac5b0c292aac0091e8415c0f1aa34a612caf52be72b",
+     "{\"schema_version\":1,\"mode\":\"paper\",\"run_id\":\"synthetic\",\"correlation_id\":\"alpaca-news:d1\",\"event_id\":\"alpaca-news:benzinga:d1:2026-11-02T10:50:00-05:00\",\"observation_seq\":13,\"parser_version\":\"numeric-1\",\"category\":\"earnings\",\"facts\":[{\"schema_version\":1,\"mode\":\"paper\",\"run_id\":\"diagnostic\",\"correlation_id\":\"headline\",\"kind\":\"earnings\",\"metric\":\"EPS\",\"period\":\"Q3\",\"unit\":\"USD\",\"value\":\"3.10\",\"value_high\":null,\"comparator\":\"2.90\",\"comparator_high\":null,\"field\":\"headline\",\"start\":9,\"end\":39,\"context\":\"\"}],\"abstentions\":[]}"
+    ]
+   ]
+  },
+  "opportunities": {
+   "columns": [
+    "opportunity_id",
+    "event_id",
+    "symbol",
+    "policy_version",
+    "story_key",
+    "cohort_id",
+    "observation_seq",
+    "eligible",
+    "eligible_at",
+    "expires_at",
+    "observation_cutoff",
+    "config_hash",
+    "payload_hash",
+    "payload"
+   ],
+   "rows": [
+    [
+     "opp-371823f389ad5cb5b2aca2df7e006821",
+     "alpaca-news:benzinga:a1:2026-11-02T10:01:00-05:00",
+     "MSFT",
+     "strategy-1:numeric-1",
+     "benzinga:a1",
+     "benzinga:a1:2026-11-02",
+     1,
+     1,
+     "2026-11-02T10:16:00-05:00",
+     "2026-11-02T10:31:00-05:00",
+     "2026-11-02T10:01:06-05:00",
+     "f1a07acbb2edc68eb4dc106562c5e6efc9656d40c339e931c88a18810e8da063",
+     "617e6383b53f7c6ccb6b6958750b1fdd5a02452d618d91e7204da842ed9d8c95",
+     "{\"schema_version\":1,\"mode\":\"paper\",\"run_id\":\"synthetic\",\"correlation_id\":\"benzinga:a1\",\"opportunity_id\":\"opp-371823f389ad5cb5b2aca2df7e006821\",\"event_id\":\"alpaca-news:benzinga:a1:2026-11-02T10:01:00-05:00\",\"observation_seq\":1,\"story_key\":\"benzinga:a1\",\"cohort_id\":\"benzinga:a1:2026-11-02\",\"symbol\":\"MSFT\",\"provider\":\"benzinga\",\"category\":\"earnings\",\"policy_version\":\"strategy-1:numeric-1\",\"config_hash\":\"f1a07acbb2edc68eb4dc106562c5e6efc9656d40c339e931c88a18810e8da063\",\"published_at\":\"2026-11-02T10:01:00-05:00\",\"first_received_at\":\"2026-11-02T10:01:02-05:00\",\"observation_cutoff\":\"2026-11-02T10:01:06-05:00\",\"eligible\":true,\"research_only\":false,\"multi_day_allowed\":false,\"eligible_at\":\"2026-11-02T10:16:00-05:00\",\"expires_at\":\"2026-11-02T10:31:00-05:00\",\"reasons\":[]}"
+    ],
+    [
+     "opp-45d8a76cca4a4376b9e99da6ff1450d0",
+     "alpaca-news:benzinga:a1:2026-11-02T10:04:30-05:00",
+     "MSFT",
+     "strategy-1:numeric-1",
+     "benzinga:a1",
+     "benzinga:a1:2026-11-02",
+     3,
+     1,
+     "2026-11-02T10:16:00-05:00",
+     "2026-11-02T10:31:00-05:00",
+     "2026-11-02T10:05:06-05:00",
+     "f1a07acbb2edc68eb4dc106562c5e6efc9656d40c339e931c88a18810e8da063",
+     "a16dcd64a7ec804ad075a2f7a7eadb4c1f53e95777886171ebdfa5fef2a15582",
+     "{\"schema_version\":1,\"mode\":\"paper\",\"run_id\":\"synthetic\",\"correlation_id\":\"benzinga:a1\",\"opportunity_id\":\"opp-45d8a76cca4a4376b9e99da6ff1450d0\",\"event_id\":\"alpaca-news:benzinga:a1:2026-11-02T10:04:30-05:00\",\"observation_seq\":3,\"story_key\":\"benzinga:a1\",\"cohort_id\":\"benzinga:a1:2026-11-02\",\"symbol\":\"MSFT\",\"provider\":\"benzinga\",\"category\":\"earnings\",\"policy_version\":\"strategy-1:numeric-1\",\"config_hash\":\"f1a07acbb2edc68eb4dc106562c5e6efc9656d40c339e931c88a18810e8da063\",\"published_at\":\"2026-11-02T10:01:00-05:00\",\"first_received_at\":\"2026-11-02T10:01:02-05:00\",\"observation_cutoff\":\"2026-11-02T10:05:06-05:00\",\"eligible\":true,\"research_only\":false,\"multi_day_allowed\":false,\"eligible_at\":\"2026-11-02T10:16:00-05:00\",\"expires_at\":\"2026-11-02T10:31:00-05:00\",\"reasons\":[]}"
+    ],
+    [
+     "opp-409fa41d35e8eaca5e694e969b132a27",
+     "alpaca-news:benzinga:b1:2026-11-02T10:06:30-05:00",
+     "NVDA",
+     "strategy-1:numeric-1",
+     "benzinga:b1",
+     "benzinga:b1:2026-11-02",
+     5,
+     1,
+     "2026-11-02T10:21:30-05:00",
+     "2026-11-02T10:36:30-05:00",
+     "2026-11-02T10:07:06-05:00",
+     "f1a07acbb2edc68eb4dc106562c5e6efc9656d40c339e931c88a18810e8da063",
+     "bc20fe698f3dde979f8a5cfa9efaa9b00f459211b284d0833a0c55ab6c52f358",
+     "{\"schema_version\":1,\"mode\":\"paper\",\"run_id\":\"synthetic\",\"correlation_id\":\"benzinga:b1\",\"opportunity_id\":\"opp-409fa41d35e8eaca5e694e969b132a27\",\"event_id\":\"alpaca-news:benzinga:b1:2026-11-02T10:06:30-05:00\",\"observation_seq\":5,\"story_key\":\"benzinga:b1\",\"cohort_id\":\"benzinga:b1:2026-11-02\",\"symbol\":\"NVDA\",\"provider\":\"benzinga\",\"category\":\"earnings\",\"policy_version\":\"strategy-1:numeric-1\",\"config_hash\":\"f1a07acbb2edc68eb4dc106562c5e6efc9656d40c339e931c88a18810e8da063\",\"published_at\":\"2026-11-02T10:06:30-05:00\",\"first_received_at\":\"2026-11-02T10:07:01-05:00\",\"observation_cutoff\":\"2026-11-02T10:07:06-05:00\",\"eligible\":true,\"research_only\":false,\"multi_day_allowed\":false,\"eligible_at\":\"2026-11-02T10:21:30-05:00\",\"expires_at\":\"2026-11-02T10:36:30-05:00\",\"reasons\":[]}"
+    ],
+    [
+     "opp-364b83eb658039280396fbb2f792d597",
+     "alpaca-news:benzinga:c1:2026-11-02T10:50:00-05:00",
+     "MSFT",
+     "strategy-1:numeric-1",
+     "benzinga:c1",
+     "benzinga:c1:2026-11-02",
+     12,
+     0,
+     null,
+     null,
+     "2026-11-02T10:55:06-05:00",
+     "f1a07acbb2edc68eb4dc106562c5e6efc9656d40c339e931c88a18810e8da063",
+     "6bc97df5f0bd0a181f1f2d252d70fc78f3f9cb70326572b6a4a81b386c04ffea",
+     "{\"schema_version\":1,\"mode\":\"paper\",\"run_id\":\"synthetic\",\"correlation_id\":\"benzinga:c1\",\"opportunity_id\":\"opp-364b83eb658039280396fbb2f792d597\",\"event_id\":\"alpaca-news:benzinga:c1:2026-11-02T10:50:00-05:00\",\"observation_seq\":12,\"story_key\":\"benzinga:c1\",\"cohort_id\":\"benzinga:c1:2026-11-02\",\"symbol\":\"MSFT\",\"provider\":\"benzinga\",\"category\":\"earnings\",\"policy_version\":\"strategy-1:numeric-1\",\"config_hash\":\"f1a07acbb2edc68eb4dc106562c5e6efc9656d40c339e931c88a18810e8da063\",\"published_at\":\"2026-11-02T10:50:00-05:00\",\"first_received_at\":\"2026-11-02T10:55:00.000001-05:00\",\"observation_cutoff\":\"2026-11-02T10:55:06-05:00\",\"eligible\":false,\"research_only\":true,\"multi_day_allowed\":false,\"eligible_at\":null,\"expires_at\":null,\"reasons\":[\"first receipt 300s after publication\"]}"
+    ],
+    [
+     "opp-a96b7e3242fae7cf25fddb11b83f25ad",
+     "alpaca-news:benzinga:d1:2026-11-02T10:50:00-05:00",
+     "GOOGL",
+     "strategy-1:numeric-1",
+     "benzinga:d1",
+     "benzinga:d1:2026-11-02",
+     13,
+     1,
+     "2026-11-02T11:05:00-05:00",
+     "2026-11-02T11:20:00-05:00",
+     "2026-11-02T10:55:06-05:00",
+     "f1a07acbb2edc68eb4dc106562c5e6efc9656d40c339e931c88a18810e8da063",
+     "e3d4b81eba2df0ba58694d3be2aa9020d3231e35e7341846939827d341c6c379",
+     "{\"schema_version\":1,\"mode\":\"paper\",\"run_id\":\"synthetic\",\"correlation_id\":\"benzinga:d1\",\"opportunity_id\":\"opp-a96b7e3242fae7cf25fddb11b83f25ad\",\"event_id\":\"alpaca-news:benzinga:d1:2026-11-02T10:50:00-05:00\",\"observation_seq\":13,\"story_key\":\"benzinga:d1\",\"cohort_id\":\"benzinga:d1:2026-11-02\",\"symbol\":\"GOOGL\",\"provider\":\"benzinga\",\"category\":\"earnings\",\"policy_version\":\"strategy-1:numeric-1\",\"config_hash\":\"f1a07acbb2edc68eb4dc106562c5e6efc9656d40c339e931c88a18810e8da063\",\"published_at\":\"2026-11-02T10:50:00-05:00\",\"first_received_at\":\"2026-11-02T10:55:00-05:00\",\"observation_cutoff\":\"2026-11-02T10:55:06-05:00\",\"eligible\":true,\"research_only\":false,\"multi_day_allowed\":false,\"eligible_at\":\"2026-11-02T11:05:00-05:00\",\"expires_at\":\"2026-11-02T11:20:00-05:00\",\"reasons\":[]}"
+    ]
+   ]
+  },
+  "opportunity_dispositions": {
+   "columns": [
+    "seq",
+    "opportunity_id",
+    "at",
+    "disposition",
+    "reason"
+   ],
+   "rows": [
+    [
+     1,
+     "opp-371823f389ad5cb5b2aca2df7e006821",
+     "2026-11-02T10:01:06-05:00",
+     "created",
+     ""
+    ],
+    [
+     2,
+     "opp-45d8a76cca4a4376b9e99da6ff1450d0",
+     "2026-11-02T10:05:06-05:00",
+     "created",
+     ""
+    ],
+    [
+     3,
+     "opp-409fa41d35e8eaca5e694e969b132a27",
+     "2026-11-02T10:07:06-05:00",
+     "created",
+     ""
+    ],
+    [
+     4,
+     "opp-364b83eb658039280396fbb2f792d597",
+     "2026-11-02T10:55:06-05:00",
+     "excluded",
+     "first receipt 300s after publication"
+    ],
+    [
+     5,
+     "opp-a96b7e3242fae7cf25fddb11b83f25ad",
+     "2026-11-02T10:55:06-05:00",
+     "created",
+     ""
+    ]
+   ]
+  },
+  "orders": {
+   "columns": [
+    "order_id",
+    "payload"
+   ],
+   "rows": [
+    [
+     "td-dc76bd9ac9511e9e25394575c7a423bbf0ed98e9",
+     "{\"schema_version\":1,\"mode\":\"paper\",\"run_id\":\"diagnostic\",\"correlation_id\":\"protect-diag-aapl\",\"order_id\":\"td-dc76bd9ac9511e9e25394575c7a423bbf0ed98e9\",\"client_id\":\"td-dc76bd9ac9511e9e25394575c7a423bbf0ed98e9\",\"symbol\":\"AAPL\",\"side\":\"sell\",\"qty\":\"5\",\"filled_qty\":\"0\",\"filled_notional\":\"0\",\"status\":\"canceled\",\"order_type\":\"limit\",\"limit_price\":\"104.00\",\"stop_price\":null,\"updated_at\":\"2026-11-02T15:45:05-05:00\",\"legs\":[{\"schema_version\":1,\"mode\":\"paper\",\"run_id\":\"diagnostic\",\"correlation_id\":\"oco-stop\",\"order_id\":\"td-dc76bd9ac9511e9e25394575c7a423bbf0ed98e9stop\",\"client_id\":\"td-dc76bd9ac9511e9e25394575c7a423bbf0ed98e9stop\",\"symbol\":\"AAPL\",\"side\":\"sell\",\"qty\":\"5\",\"filled_qty\":\"0\",\"filled_notional\":\"0\",\"status\":\"canceled\",\"order_type\":\"stop\",\"limit_price\":null,\"stop_price\":\"98.00\",\"updated_at\":\"2026-11-02T10:00:20-05:00\",\"legs\":[]}]}"
+    ],
+    [
+     "td-dc76bd9ac9511e9e25394575c7a423bbf0ed98e9stop",
+     "{\"schema_version\":1,\"mode\":\"paper\",\"run_id\":\"diagnostic\",\"correlation_id\":\"oco-stop\",\"order_id\":\"td-dc76bd9ac9511e9e25394575c7a423bbf0ed98e9stop\",\"client_id\":\"td-dc76bd9ac9511e9e25394575c7a423bbf0ed98e9stop\",\"symbol\":\"AAPL\",\"side\":\"sell\",\"qty\":\"5\",\"filled_qty\":\"0\",\"filled_notional\":\"0\",\"status\":\"canceled\",\"order_type\":\"stop\",\"limit_price\":null,\"stop_price\":\"98.00\",\"updated_at\":\"2026-11-02T10:00:20-05:00\",\"legs\":[]}"
+    ],
+    [
+     "td-5814ef39d51a8e6fb928d3375cacdb6be2a9aa5b",
+     "{\"schema_version\":1,\"mode\":\"paper\",\"run_id\":\"diagnostic\",\"correlation_id\":\"diag-aapl\",\"order_id\":\"td-5814ef39d51a8e6fb928d3375cacdb6be2a9aa5b\",\"client_id\":\"td-5814ef39d51a8e6fb928d3375cacdb6be2a9aa5b\",\"symbol\":\"AAPL\",\"side\":\"buy\",\"qty\":\"12\",\"filled_qty\":\"5\",\"filled_notional\":\"500.00\",\"status\":\"canceled\",\"order_type\":\"limit\",\"limit_price\":null,\"stop_price\":null,\"updated_at\":\"2026-11-02T15:45:05-05:00\",\"legs\":[]}"
+    ],
+    [
+     "td-34f19e088bc318cf383fa8aab80edd83eb60e907",
+     "{\"schema_version\":1,\"mode\":\"paper\",\"run_id\":\"diagnostic\",\"correlation_id\":\"exit-AAPL-0\",\"order_id\":\"td-34f19e088bc318cf383fa8aab80edd83eb60e907\",\"client_id\":\"td-34f19e088bc318cf383fa8aab80edd83eb60e907\",\"symbol\":\"AAPL\",\"side\":\"sell\",\"qty\":\"5\",\"filled_qty\":\"5\",\"filled_notional\":\"500\",\"status\":\"filled\",\"order_type\":\"limit\",\"limit_price\":null,\"stop_price\":null,\"updated_at\":\"2026-11-02T15:45:10-05:00\",\"legs\":[]}"
+    ]
+   ]
+  },
+  "schedule_slots": {
+   "columns": [
+    "slot_id",
+    "kind",
+    "session",
+    "due_at",
+    "status",
+    "recorded_at"
+   ],
+   "rows": [
+    [
+     "morning_plan:2026-11-02:09:00",
+     "morning_plan",
+     "2026-11-02",
+     "2026-11-02T14:00:00+00:00",
+     "missed",
+     "2026-11-02T10:00:10-05:00"
+    ],
+    [
+     "hourly:2026-11-02:10:00",
+     "hourly",
+     "2026-11-02",
+     "2026-11-02T10:00:00-05:00",
+     "fired",
+     "2026-11-02T10:00:10-05:00"
+    ],
+    [
+     "hourly:2026-11-02:11:00",
+     "hourly",
+     "2026-11-02",
+     "2026-11-02T11:00:00-05:00",
+     "fired",
+     "2026-11-02T11:00:05-05:00"
+    ],
+    [
+     "hourly:2026-11-02:12:00",
+     "hourly",
+     "2026-11-02",
+     "2026-11-02T12:00:00-05:00",
+     "fired",
+     "2026-11-02T12:00:05-05:00"
+    ],
+    [
+     "hourly:2026-11-02:13:00",
+     "hourly",
+     "2026-11-02",
+     "2026-11-02T13:00:00-05:00",
+     "fired",
+     "2026-11-02T13:00:05-05:00"
+    ],
+    [
+     "hourly:2026-11-02:14:00",
+     "hourly",
+     "2026-11-02",
+     "2026-11-02T14:00:00-05:00",
+     "fired",
+     "2026-11-02T14:00:05-05:00"
+    ],
+    [
+     "hourly:2026-11-02:15:00",
+     "hourly",
+     "2026-11-02",
+     "2026-11-02T15:00:00-05:00",
+     "fired",
+     "2026-11-02T15:00:05-05:00"
+    ],
+    [
+     "end_of_day:2026-11-02:16:15",
+     "end_of_day",
+     "2026-11-02",
+     "2026-11-02T21:15:00+00:00",
+     "fired",
+     "2026-11-02T16:15:05-05:00"
+    ]
+   ]
+  },
+  "trigger_outbox": {
+   "columns": [
+    "seq",
+    "trigger_id",
+    "watcher",
+    "kind",
+    "symbol",
+    "at",
+    "payload_hash",
+    "payload",
+    "acknowledged_at"
+   ],
+   "rows": [
+    [
+     1,
+     "positions:position:AAPL:0->5:2026-11-02T10:00:10-05:00",
+     "positions",
+     "position",
+     "AAPL",
+     "2026-11-02T10:00:10-05:00",
+     "eddd331c999ec029a8f9bcb9ac8f97432d092f614a5a9942432991cf77826307",
+     "{\"schema_version\":1,\"mode\":\"paper\",\"run_id\":\"capture:synthetic-day\",\"correlation_id\":\"positions:AAPL\",\"trigger_id\":\"positions:position:AAPL:0->5:2026-11-02T10:00:10-05:00\",\"watcher\":\"positions\",\"kind\":\"position\",\"symbol\":\"AAPL\",\"at\":\"2026-11-02T10:00:10-05:00\",\"deadline\":\"2026-11-02T10:30:10-05:00\",\"detail\":\"AAPL position 0 -> 5\",\"authority\":\"informational\"}",
+     "2026-11-02T10:00:10-05:00"
+    ],
+    [
+     2,
+     "positions:order:td-5814ef39d51a8e6fb928d3375cacdb6be2a9aa5b:partially_filled:5",
+     "positions",
+     "order",
+     "AAPL",
+     "2026-11-02T10:00:10-05:00",
+     "932c0a4192e155bff46e580fedd26e9fbf41aa49b1cfb1280433b5d8d63e211a",
+     "{\"schema_version\":1,\"mode\":\"paper\",\"run_id\":\"capture:synthetic-day\",\"correlation_id\":\"positions:AAPL\",\"trigger_id\":\"positions:order:td-5814ef39d51a8e6fb928d3375cacdb6be2a9aa5b:partially_filled:5\",\"watcher\":\"positions\",\"kind\":\"order\",\"symbol\":\"AAPL\",\"at\":\"2026-11-02T10:00:10-05:00\",\"deadline\":\"2026-11-02T10:30:10-05:00\",\"detail\":\"AAPL buy order partially_filled, filled 5\",\"authority\":\"informational\"}",
+     "2026-11-02T10:00:10-05:00"
+    ],
+    [
+     3,
+     "schedule:hourly:2026-11-02:10:00",
+     "schedule",
+     "schedule",
+     null,
+     "2026-11-02T10:00:00-05:00",
+     "890ef552b57f9fb590aebdcfa050617c29e272d7b438064e3f400c71e18c3ae4",
+     "{\"schema_version\":1,\"mode\":\"paper\",\"run_id\":\"capture:synthetic-day\",\"correlation_id\":\"hourly:2026-11-02:10:00\",\"trigger_id\":\"schedule:hourly:2026-11-02:10:00\",\"watcher\":\"schedule\",\"kind\":\"schedule\",\"symbol\":null,\"at\":\"2026-11-02T10:00:00-05:00\",\"deadline\":\"2026-11-02T10:15:00-05:00\",\"detail\":\"hourly\",\"authority\":\"informational\"}",
+     "2026-11-02T10:00:10-05:00"
+    ],
+    [
+     4,
+     "positions:order:td-5814ef39d51a8e6fb928d3375cacdb6be2a9aa5b:canceled:5",
+     "positions",
+     "order",
+     "AAPL",
+     "2026-11-02T10:00:20-05:00",
+     "d5ead0f27707be0e4eef42acaaeeddfbeb04b1fcaa4d97e5dc854b716b426d5a",
+     "{\"schema_version\":1,\"mode\":\"paper\",\"run_id\":\"capture:synthetic-day\",\"correlation_id\":\"positions:AAPL\",\"trigger_id\":\"positions:order:td-5814ef39d51a8e6fb928d3375cacdb6be2a9aa5b:canceled:5\",\"watcher\":\"positions\",\"kind\":\"order\",\"symbol\":\"AAPL\",\"at\":\"2026-11-02T10:00:20-05:00\",\"deadline\":\"2026-11-02T10:30:20-05:00\",\"detail\":\"AAPL buy order canceled, filled 5\",\"authority\":\"informational\"}",
+     "2026-11-02T10:00:20-05:00"
+    ],
+    [
+     5,
+     "positions:order:td-dc76bd9ac9511e9e25394575c7a423bbf0ed98e9:new:0",
+     "positions",
+     "order",
+     "AAPL",
+     "2026-11-02T10:00:20-05:00",
+     "075664f15355a7729c6a43d59e4bc9fd944244e34503bde5fe7a77514eee7c36",
+     "{\"schema_version\":1,\"mode\":\"paper\",\"run_id\":\"capture:synthetic-day\",\"correlation_id\":\"positions:AAPL\",\"trigger_id\":\"positions:order:td-dc76bd9ac9511e9e25394575c7a423bbf0ed98e9:new:0\",\"watcher\":\"positions\",\"kind\":\"order\",\"symbol\":\"AAPL\",\"at\":\"2026-11-02T10:00:20-05:00\",\"deadline\":\"2026-11-02T10:30:20-05:00\",\"detail\":\"AAPL sell order new, filled 0\",\"authority\":\"informational\"}",
+     "2026-11-02T10:00:20-05:00"
+    ],
+    [
+     6,
+     "positions:order:td-dc76bd9ac9511e9e25394575c7a423bbf0ed98e9stop:held:0",
+     "positions",
+     "order",
+     "AAPL",
+     "2026-11-02T10:00:20-05:00",
+     "62148c2f9f5d6bcdd36379d2cf14fce2afd8d817039e3a9bb8df97ad3e16b82f",
+     "{\"schema_version\":1,\"mode\":\"paper\",\"run_id\":\"capture:synthetic-day\",\"correlation_id\":\"positions:AAPL\",\"trigger_id\":\"positions:order:td-dc76bd9ac9511e9e25394575c7a423bbf0ed98e9stop:held:0\",\"watcher\":\"positions\",\"kind\":\"order\",\"symbol\":\"AAPL\",\"at\":\"2026-11-02T10:00:20-05:00\",\"deadline\":\"2026-11-02T10:30:20-05:00\",\"detail\":\"AAPL sell order held, filled 0\",\"authority\":\"informational\"}",
+     "2026-11-02T10:00:20-05:00"
+    ],
+    [
+     7,
+     "levels:AAPL:above:101:quote:AAPL:2026-11-02T10:05:03-05:00",
+     "levels",
+     "level",
+     "AAPL",
+     "2026-11-02T10:05:03-05:00",
+     "58f374d1980792cf1041069264697056c970ec70cba69b6e3bdcc261219ba018",
+     "{\"schema_version\":1,\"mode\":\"paper\",\"run_id\":\"capture:synthetic-day\",\"correlation_id\":\"levels:AAPL:above:101\",\"trigger_id\":\"levels:AAPL:above:101:quote:AAPL:2026-11-02T10:05:03-05:00\",\"watcher\":\"levels\",\"kind\":\"level\",\"symbol\":\"AAPL\",\"at\":\"2026-11-02T10:05:03-05:00\",\"deadline\":\"2026-11-02T10:20:03-05:00\",\"detail\":\"AAPL crossed above 101 at 101.21\",\"authority\":\"informational\"}",
+     "2026-11-02T10:05:05-05:00"
+    ],
+    [
+     8,
+     "moves:SPY:5m:0.01:bar:SPY:2026-11-02T10:13:00-05:00",
+     "moves",
+     "index_move",
+     "SPY",
+     "2026-11-02T10:14:00-05:00",
+     "e8de317e2651078cb2490ff0f483550aedad0fab0cadad4c8596e65ee97c9b59",
+     "{\"schema_version\":1,\"mode\":\"paper\",\"run_id\":\"capture:synthetic-day\",\"correlation_id\":\"moves:SPY:5m:0.01\",\"trigger_id\":\"moves:SPY:5m:0.01:bar:SPY:2026-11-02T10:13:00-05:00\",\"watcher\":\"moves\",\"kind\":\"index_move\",\"symbol\":\"SPY\",\"at\":\"2026-11-02T10:14:00-05:00\",\"deadline\":\"2026-11-02T10:29:00-05:00\",\"detail\":\"SPY moved 1.20% over 5m (4 bars, volume 1200)\",\"authority\":\"informational\"}",
+     "2026-11-02T10:16:05-05:00"
+    ],
+    [
+     9,
+     "schedule:hourly:2026-11-02:11:00",
+     "schedule",
+     "schedule",
+     null,
+     "2026-11-02T11:00:00-05:00",
+     "766a2f29c0435b1b3d92a8bad6fce69fa8c0418005d2416dd3ebe6af591ad019",
+     "{\"schema_version\":1,\"mode\":\"paper\",\"run_id\":\"capture:synthetic-day\",\"correlation_id\":\"hourly:2026-11-02:11:00\",\"trigger_id\":\"schedule:hourly:2026-11-02:11:00\",\"watcher\":\"schedule\",\"kind\":\"schedule\",\"symbol\":null,\"at\":\"2026-11-02T11:00:00-05:00\",\"deadline\":\"2026-11-02T11:15:00-05:00\",\"detail\":\"hourly\",\"authority\":\"informational\"}",
+     "2026-11-02T11:00:05-05:00"
+    ],
+    [
+     10,
+     "schedule:hourly:2026-11-02:12:00",
+     "schedule",
+     "schedule",
+     null,
+     "2026-11-02T12:00:00-05:00",
+     "a6d426d7f5ae5c38daa63ccad626216ea3482bc5e59e1b42f40fedfac0ec5148",
+     "{\"schema_version\":1,\"mode\":\"paper\",\"run_id\":\"capture:synthetic-day\",\"correlation_id\":\"hourly:2026-11-02:12:00\",\"trigger_id\":\"schedule:hourly:2026-11-02:12:00\",\"watcher\":\"schedule\",\"kind\":\"schedule\",\"symbol\":null,\"at\":\"2026-11-02T12:00:00-05:00\",\"deadline\":\"2026-11-02T12:15:00-05:00\",\"detail\":\"hourly\",\"authority\":\"informational\"}",
+     "2026-11-02T12:00:05-05:00"
+    ],
+    [
+     11,
+     "schedule:hourly:2026-11-02:13:00",
+     "schedule",
+     "schedule",
+     null,
+     "2026-11-02T13:00:00-05:00",
+     "deadd2b8457e031c934e39a0d732d2a47f3f71e3565b4045fbf6f81201ae98c0",
+     "{\"schema_version\":1,\"mode\":\"paper\",\"run_id\":\"capture:synthetic-day\",\"correlation_id\":\"hourly:2026-11-02:13:00\",\"trigger_id\":\"schedule:hourly:2026-11-02:13:00\",\"watcher\":\"schedule\",\"kind\":\"schedule\",\"symbol\":null,\"at\":\"2026-11-02T13:00:00-05:00\",\"deadline\":\"2026-11-02T13:15:00-05:00\",\"detail\":\"hourly\",\"authority\":\"informational\"}",
+     "2026-11-02T13:00:05-05:00"
+    ],
+    [
+     12,
+     "schedule:hourly:2026-11-02:14:00",
+     "schedule",
+     "schedule",
+     null,
+     "2026-11-02T14:00:00-05:00",
+     "12d1d37bd57d08553922d40250e56285b42d50eab3d2ed02f0458db5f21e9fda",
+     "{\"schema_version\":1,\"mode\":\"paper\",\"run_id\":\"capture:synthetic-day\",\"correlation_id\":\"hourly:2026-11-02:14:00\",\"trigger_id\":\"schedule:hourly:2026-11-02:14:00\",\"watcher\":\"schedule\",\"kind\":\"schedule\",\"symbol\":null,\"at\":\"2026-11-02T14:00:00-05:00\",\"deadline\":\"2026-11-02T14:15:00-05:00\",\"detail\":\"hourly\",\"authority\":\"informational\"}",
+     "2026-11-02T14:00:05-05:00"
+    ],
+    [
+     13,
+     "schedule:hourly:2026-11-02:15:00",
+     "schedule",
+     "schedule",
+     null,
+     "2026-11-02T15:00:00-05:00",
+     "66303bafa46a791df116159ee85b65d4ccabc59f6ff0adb321a5b0df768ab83f",
+     "{\"schema_version\":1,\"mode\":\"paper\",\"run_id\":\"capture:synthetic-day\",\"correlation_id\":\"hourly:2026-11-02:15:00\",\"trigger_id\":\"schedule:hourly:2026-11-02:15:00\",\"watcher\":\"schedule\",\"kind\":\"schedule\",\"symbol\":null,\"at\":\"2026-11-02T15:00:00-05:00\",\"deadline\":\"2026-11-02T15:15:00-05:00\",\"detail\":\"hourly\",\"authority\":\"informational\"}",
+     "2026-11-02T15:00:05-05:00"
+    ],
+    [
+     14,
+     "positions:order:td-34f19e088bc318cf383fa8aab80edd83eb60e907:new:0",
+     "positions",
+     "order",
+     "AAPL",
+     "2026-11-02T15:45:05-05:00",
+     "92565d79e9a2398ea2fdf83149c399510e1144441332f6981e3991357d61ad78",
+     "{\"schema_version\":1,\"mode\":\"paper\",\"run_id\":\"capture:synthetic-day\",\"correlation_id\":\"positions:AAPL\",\"trigger_id\":\"positions:order:td-34f19e088bc318cf383fa8aab80edd83eb60e907:new:0\",\"watcher\":\"positions\",\"kind\":\"order\",\"symbol\":\"AAPL\",\"at\":\"2026-11-02T15:45:05-05:00\",\"deadline\":\"2026-11-02T16:15:05-05:00\",\"detail\":\"AAPL sell order new, filled 0\",\"authority\":\"informational\"}",
+     "2026-11-02T15:45:05-05:00"
+    ],
+    [
+     15,
+     "positions:position:AAPL:5->0:2026-11-02T15:45:10-05:00",
+     "positions",
+     "position",
+     "AAPL",
+     "2026-11-02T15:45:10-05:00",
+     "b0f7329c53f82ee8f13dd44f23d5b3eb99a55ab1f2a40828e2c8bc3dd8c73f7e",
+     "{\"schema_version\":1,\"mode\":\"paper\",\"run_id\":\"capture:synthetic-day\",\"correlation_id\":\"positions:AAPL\",\"trigger_id\":\"positions:position:AAPL:5->0:2026-11-02T15:45:10-05:00\",\"watcher\":\"positions\",\"kind\":\"position\",\"symbol\":\"AAPL\",\"at\":\"2026-11-02T15:45:10-05:00\",\"deadline\":\"2026-11-02T16:15:10-05:00\",\"detail\":\"AAPL position 5 -> 0\",\"authority\":\"informational\"}",
+     "2026-11-02T15:45:10-05:00"
+    ],
+    [
+     16,
+     "positions:order:td-34f19e088bc318cf383fa8aab80edd83eb60e907:filled:5",
+     "positions",
+     "order",
+     "AAPL",
+     "2026-11-02T15:45:10-05:00",
+     "9a4d3f81e182afc688d79860541a76958e6e646d6eb089b31b829f608bfd11f2",
+     "{\"schema_version\":1,\"mode\":\"paper\",\"run_id\":\"capture:synthetic-day\",\"correlation_id\":\"positions:AAPL\",\"trigger_id\":\"positions:order:td-34f19e088bc318cf383fa8aab80edd83eb60e907:filled:5\",\"watcher\":\"positions\",\"kind\":\"order\",\"symbol\":\"AAPL\",\"at\":\"2026-11-02T15:45:10-05:00\",\"deadline\":\"2026-11-02T16:15:10-05:00\",\"detail\":\"AAPL sell order filled, filled 5\",\"authority\":\"informational\"}",
+     "2026-11-02T15:45:10-05:00"
+    ],
+    [
+     17,
+     "schedule:end_of_day:2026-11-02:16:15",
+     "schedule",
+     "schedule",
+     null,
+     "2026-11-02T21:15:00+00:00",
+     "dd2ce781ce2c7ba3d3ce515a6979375abdd95450f9bab33cb43152458021d5bd",
+     "{\"schema_version\":1,\"mode\":\"paper\",\"run_id\":\"capture:synthetic-day\",\"correlation_id\":\"end_of_day:2026-11-02:16:15\",\"trigger_id\":\"schedule:end_of_day:2026-11-02:16:15\",\"watcher\":\"schedule\",\"kind\":\"schedule\",\"symbol\":null,\"at\":\"2026-11-02T21:15:00Z\",\"deadline\":\"2026-11-02T21:30:00Z\",\"detail\":\"end_of_day\",\"authority\":\"informational\"}",
+     "2026-11-02T16:15:05-05:00"
+    ]
+   ]
+  },
+  "watcher_state": {
+   "columns": [
+    "watcher",
+    "key",
+    "version",
+    "state",
+    "updated_at"
+   ],
+   "rows": [
+    [
+     "positions",
+     "account",
+     5,
+     "{\"held\": {}, \"orders\": {}}",
+     "2026-11-02T16:15:05-05:00"
+    ],
+    [
+     "levels",
+     "AAPL:above:101",
+     2,
+     "{\"armed\": false, \"fired_at\": \"2026-11-02T10:05:03-05:00\", \"side\": \"above\"}",
+     "2026-11-02T10:05:06-05:00"
+    ],
+    [
+     "moves",
+     "SPY:5m:0.01",
+     5,
+     "{\"armed\": true, \"bars\": [[\"2026-11-02T10:11:00-05:00\", \"506\", \"506\", \"300\"], [\"2026-11-02T10:12:00-05:00\", \"506\", \"506\", \"300\"], [\"2026-11-02T10:13:00-05:00\", \"506\", \"506\", \"300\"], [\"2026-11-02T10:14:00-05:00\", \"506\", \"506\", \"300\"]]}",
+     "2026-11-02T10:16:06-05:00"
+    ]
+   ]
+  }
+ }
+}

@@ -21,13 +21,15 @@ uv run ruff format --check
 uv run mypy
 uv run pytest
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/owner/owner-run.test.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/owner/desk-command.test.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/owner/vault-launcher.test.ps1
 dk check
 ```
 
 Set `UV_OFFLINE=1` and `UV_PYTHON_DOWNLOADS=never` for no-download verification.
 Pytest defaults to offline unit tests, including a synthetic restart/recovery sequence.
-`uv build` produces the installable package, including SQL migrations. The recorded-day
-replay arrives in Phase 1. Run `node --test tools/documentation/check.test.mjs` and
+`uv build` produces the installable package, including SQL migrations. Recorded-day
+recording and replay commands are in the runbook. Run `node --test tools/documentation/check.test.mjs` and
 `node tools/documentation/check.mjs` for the documentation tooling.
 The global style Stop hook does not run Ruff yet; use these commands explicitly.
 
@@ -76,6 +78,20 @@ symbol, filled quantity, average price, stop and take-profit and leaving the bro
 protection in place; it also exits 0 flat if the entry expires unfilled. A protection failure,
 kill, or no result within 5 minutes prints FAILED with a nonzero exit.
 The article is fetched from Alpaca, not supplied as trusted local text. Numeric/category
-attestation is an explicit owner diagnostic step until Phase 1 parsing exists. All Phase 0
+attestation stays an explicit owner diagnostic step; Phase 1 numeric parsing creates
+opportunities on its own path and never relabels a diagnostic event. All Phase 0
 records carry `run_id=diagnostic` and are excluded from the later experiment.
 See the [runbook](docs/RUNBOOK.md) for status, kill/reset, flatten and restart procedures.
+
+## Phase 1 recording and replay
+
+Phase 1 slices 1-8 are code-complete offline; acceptance still needs an owner-run genuine
+market-day recording. Procedure: [runbook](docs/RUNBOOK.md#phase-1-market-day-recording).
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/owner/Record-Day.ps1 -EnvFile <abs-env> -Session YYYY-MM-DD -Plan <abs-plan>
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/owner/Record-Day.ps1 -Finalize <capture-dir> -EnvFile <abs-env>
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/owner/Invoke-Replay.ps1 -Fixture <capture-dir>
+```
+
+Replay needs no credentials and never touches the live database.

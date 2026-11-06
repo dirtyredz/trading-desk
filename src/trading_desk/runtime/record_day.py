@@ -76,10 +76,10 @@ def record_day(
         "uv.lock": hashlib.sha256((root / "uv.lock").read_bytes()).hexdigest(),
         "plan": hashlib.sha256(plan_path.read_bytes()).hexdigest(),
     }
-    capture = recorder.start(session, hashes, now)
-    run_id = f"capture:{capture.capture_id}"
+    # Inputs first, so the boundary snapshot carries the plan and calendar replay will use.
     with desk.db.transaction():
-        WatcherStore(desk.db).snapshot(
+        inputs = WatcherStore(desk.db)
+        inputs.snapshot(
             "plan",
             session.isoformat(),
             str(plan_path.name),
@@ -88,6 +88,19 @@ def record_day(
             "validated for this session: owner label, unexpired, universe-only",
             now,
         )
+        if calendar_input is not None:
+            inputs.snapshot(
+                "calendar",
+                session.isoformat(),
+                calendar_input.source,
+                calendar_input.retrieved_at,
+                calendar_input.model_dump_json(),
+                f"owner snapshot covering {calendar_input.coverage_start}.."
+                f"{calendar_input.coverage_end}",
+                now,
+            )
+    capture = recorder.start(session, hashes, now)
+    run_id = f"capture:{capture.capture_id}"
     recording = RecordingBroker(desk.broker, recorder.sink(capture.capture_id), clock)
     executor = desk.executor(recording)
     policy = load_ingestion(root)

@@ -108,6 +108,15 @@ class WatcherStore:
         )
         return {str(r[0]): str(r[1]) for r in rows}
 
+    def latest_snapshot(self, kind: str, session: str) -> str | None:
+        """The most recently recorded input of this kind for a session (its payload)."""
+        row = self.db.connection.execute(
+            "SELECT payload FROM input_snapshots WHERE kind=? AND session=? "
+            "ORDER BY recorded_at DESC, rowid DESC LIMIT 1",
+            (kind, session),
+        ).fetchone()
+        return str(row[0]) if row else None
+
     def snapshot(
         self,
         kind: str,
