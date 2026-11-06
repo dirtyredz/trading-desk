@@ -8,9 +8,9 @@ from tests.unit.fakes import NOW, Rig
 from tests.unit.ingestion_fakes import article, quote
 from trading_desk.contracts.events import Event
 from trading_desk.contracts.ingestion import EventEnvelope, FeedState
-from trading_desk.storage.blob_store import BlobError, BlobStore
-from trading_desk.storage.feed_store import FeedStore
-from trading_desk.storage.ingestion_store import IngestionStore, IntegrityError
+from trading_desk.storage.ingestion.blob_store import BlobError, BlobStore
+from trading_desk.storage.ingestion.feed_store import FeedStore
+from trading_desk.storage.ingestion.ingestion_store import IngestionStore, IntegrityError
 
 
 @pytest.fixture

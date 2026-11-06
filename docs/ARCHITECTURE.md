@@ -103,7 +103,7 @@ unknown orders and fill/quantity discrepancies. Explicit reset requires clean re
 Order updates arrive on a read-only SDK thread; a bounded queue transfers them to the
 single writer. REST polling reconciles even without stream updates. Cumulative fills
 produce append-only quantity/notional deltas and a 5-bps cost once (`accounting/fills.py`
-decides, `storage/fill_store.py` persists in the caller's transaction); duplicate/older
+decides, `storage/execution/fill_store.py` persists in the caller's transaction); duplicate/older
 updates cannot reverse a fill. Revisions to already-booked notional halt for recovery.
 
 Parent cancellation deadlines, first-fill time, five-second partial protection deadlines,
@@ -139,7 +139,7 @@ protection stays in place. `close_all` kills, reduces each position and `await_f
 the broker for up to 30 seconds until flat. Diagnostic reads beyond the trading interface
 sit behind the `Diagnostics` protocol in `broker/base.py`.
 
-## Phase 1 ingestion (delivered so far; not yet wired into `start`)
+## Phase 1 ingestion (wired only into the supervised signal step; `start` does not run it)
 
 Background reads use a `BackgroundLane`: at most 15 starts per minute, each also taken from the
 shared budget, nonblocking (a refusal raises `BudgetDeferred` before sending and the durable
@@ -211,6 +211,38 @@ per-day counts (1,000 triage, 40 research, 8 scheduled, 50 audits). Buckets are 
 session day and its month. Usage is summed inside `BEGIN IMMEDIATE`, so separate connections
 cannot both pass a cap. An actual cost above its reservation is recorded and blocks further
 admission for the month. Phase 1 dispatches no model work; the executor never consults budgets.
+
+## Phase 1 watchers and supervised integration
+
+`runtime/supervisor.run` takes an injectable `clock` and an optional `background` step. Each
+cycle drains order updates, honours kill requests, runs `Executor.tick` and writes the
+heartbeat before any background work; a background exception is recorded (`signals_error`
+activity and metadata) and the loop continues, so ingestion failure never stops protection.
+
+`runtime/pipeline.SignalPipeline.step` is that background step: ingestion persists, the
+strategy consumer builds opportunities (an eligible one offers its `primary_news` job inside
+the same transaction), `signals/watchers/runner.Watchers` consumes journaled market
+observations (consumer `watcher:market`), the executor's reconciled view and due schedule
+slots, then the trigger outbox is handed to the gates (offer and acknowledgment in one
+transaction, deduped by trigger ID), expired jobs are recorded, subscriptions follow held
+names and active opportunities, and health keys are published to metadata. Watchers are pure:
+levels fire once per crossing and re-arm after a reset band and cooldown; moves need streamed
+IEX one-minute bars with window coverage and volume (quotes never stand in); position/order
+changes become held-position work; schedule slots (morning plan 09:00, hourly, end of day close
++ 15 min, earnings and FOMC from the calendar snapshot) are recorded `fired` or `missed` once.
+Triggers are `informational`: the executor admits only stored opportunities or diagnostic
+events, so no watcher, schedule or job can create exposure. Held names' triggers rank as
+held-position work; other configured triggers rank with schedules.
+
+The morning plan (`signals/strategy/daily_plan`) is a dated owner file naming a watchlist,
+levels and move rules; risk fields anywhere, another session, expiry or symbols outside the
+universe (plus SPY) are rejected. Calendar snapshots (`signals/data/calendars`) are
+provider-neutral owner imports with source, retrieval time and coverage; outside coverage is
+`unknown`. `006_watchers.sql` holds watcher state, the outbox, schedule slots and input
+snapshots; watcher checkpoints reuse `consumer_offsets`. `status` reports executor `ready`
+and `ingestion_ready` separately, plus feed status, open gaps, pending jobs and the oldest due
+job, queue depth, subscription omissions and budget pressure (read via
+`storage/status_reader.py`).
 
 ## Phase 1 storage (delivered so far)
 

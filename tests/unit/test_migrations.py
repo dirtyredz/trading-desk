@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 from trading_desk.storage.database import Database
-from trading_desk.storage.execution_store import ExecutionStore
+from trading_desk.storage.execution.execution_store import ExecutionStore
 from trading_desk.storage.migrate import MIGRATIONS, MigrationError, load, migrate, statements
 
 

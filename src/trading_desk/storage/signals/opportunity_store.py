@@ -9,7 +9,7 @@ from datetime import datetime
 
 from trading_desk.contracts.opportunities import NewsFacts, Opportunity, OpportunityDisposition
 from trading_desk.storage.database import Database
-from trading_desk.storage.ingestion_store import IntegrityError
+from trading_desk.storage.ingestion.ingestion_store import IntegrityError
 
 
 def _hash(payload: str) -> str:

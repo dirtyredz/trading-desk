@@ -18,9 +18,9 @@ from trading_desk.contracts.opportunities import Opportunity
 from trading_desk.signals.strategy.eligibility import authority_reasons, multi_day_allowed, timing
 from trading_desk.signals.strategy.news_facts import parse
 from trading_desk.storage.database import Database
-from trading_desk.storage.feed_store import FeedStore
-from trading_desk.storage.ingestion_store import IngestionStore, Observation
-from trading_desk.storage.opportunity_store import OpportunityStore
+from trading_desk.storage.ingestion.feed_store import FeedStore
+from trading_desk.storage.ingestion.ingestion_store import IngestionStore, Observation
+from trading_desk.storage.signals.opportunity_store import OpportunityStore
 
 CONSUMER = "strategy"
 BATCH = 100
@@ -44,9 +44,12 @@ class OpportunityBuilder:
         settings: Settings,
         policy: StrategyPolicy,
         sessions: SessionSource,
+        on_created: Callable[[Opportunity], None] | None = None,
     ):
         self.db, self.journal, self.feeds, self.store = db, journal, feeds, store
         self.settings, self.policy, self.sessions = settings, policy, sessions
+        # Runs inside the opportunity's transaction (the gate handoff commits with it).
+        self.on_created = on_created
         self._calendar: dict[date, list[Session]] = {}
         self.created = 0
         self.excluded = 0
@@ -137,6 +140,8 @@ class OpportunityBuilder:
                 reasons=tuple(reasons),
             )
             if self.store.put(opportunity, cutoff):
+                if self.on_created is not None:
+                    self.on_created(opportunity)
                 if eligible:
                     self.created += 1
                 else:

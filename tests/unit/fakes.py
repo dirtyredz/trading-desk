@@ -10,9 +10,9 @@ from trading_desk.contracts.events import Event
 from trading_desk.contracts.execution import TERMINAL, Account, Intent, Order, Position, Session
 from trading_desk.execution.service import Executor
 from trading_desk.storage.database import Database
-from trading_desk.storage.event_store import EventStore
-from trading_desk.storage.execution_store import ExecutionStore
-from trading_desk.storage.opportunity_store import OpportunityStore
+from trading_desk.storage.execution.event_store import EventStore
+from trading_desk.storage.execution.execution_store import ExecutionStore
+from trading_desk.storage.signals.opportunity_store import OpportunityStore
 
 D = Decimal
 NOW = datetime(2026, 11, 2, 16, tzinfo=UTC)  # 11am New York, after DST transition

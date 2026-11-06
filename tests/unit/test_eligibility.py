@@ -13,11 +13,11 @@ from trading_desk.contracts.execution import Session
 from trading_desk.contracts.opportunities import Opportunity
 from trading_desk.signals.strategy.eligibility import timing
 from trading_desk.signals.strategy.opportunities import OpportunityBuilder
-from trading_desk.storage.blob_store import BlobStore
 from trading_desk.storage.database import Database
-from trading_desk.storage.feed_store import FeedStore
-from trading_desk.storage.ingestion_store import IngestionStore
-from trading_desk.storage.opportunity_store import OpportunityStore
+from trading_desk.storage.ingestion.blob_store import BlobStore
+from trading_desk.storage.ingestion.feed_store import FeedStore
+from trading_desk.storage.ingestion.ingestion_store import IngestionStore
+from trading_desk.storage.signals.opportunity_store import OpportunityStore
 
 POLICY = StrategyPolicy()
 HEADLINE = "AAA Q3 EPS $1.10 Beats $1.00 Estimate"

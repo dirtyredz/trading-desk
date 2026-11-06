@@ -12,7 +12,7 @@ from trading_desk.broker.base import Broker
 from trading_desk.contracts.execution import TERMINAL, Intent, Order, Position
 from trading_desk.execution.intents import protect_intent
 from trading_desk.execution.protection import PROTECTION_GRACE, partial_entry, protected
-from trading_desk.storage.execution_store import ExecutionStore
+from trading_desk.storage.execution.execution_store import ExecutionStore
 
 LIVE_STATES = {"prepared", "submitting", "unknown"}
 

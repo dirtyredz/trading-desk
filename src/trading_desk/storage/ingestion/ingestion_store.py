@@ -11,8 +11,8 @@ from datetime import datetime
 
 from trading_desk.contracts.ingestion import EventEnvelope
 from trading_desk.contracts.market_data import MarketObservation
-from trading_desk.storage.blob_store import BlobStore
 from trading_desk.storage.database import Database
+from trading_desk.storage.ingestion.blob_store import BlobStore
 
 
 class IntegrityError(ValueError):

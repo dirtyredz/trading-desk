@@ -11,7 +11,7 @@ from trading_desk.contracts.gates import Job, JobKind
 from trading_desk.signals.gates.deduplication import request
 from trading_desk.signals.gates.priority import order_key
 from trading_desk.storage.database import Database
-from trading_desk.storage.gate_store import GateStore, StaleLease
+from trading_desk.storage.signals.gate_store import GateStore, StaleLease
 
 POLICY = GatePolicy()
 ROOT = Path(__file__).resolve().parents[2]

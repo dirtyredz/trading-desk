@@ -9,7 +9,7 @@
 
 ## Planned capabilities
 
-- Phase 1 (remaining): watchers with supervisor integration, recording and offline replay.
+- Phase 1 (remaining): recording and offline replay.
 - Phase 2: Haiku triage, recall evaluation, isolated SDK worker and audited gateway.
 - Phase 3: bounded evidence gathering, one analyst, veto judge and shadow research chain.
 - Phase 4: independent controls, complete cost accounting, frozen epochs and forward paper activation.
@@ -31,7 +31,11 @@
 - Durable gates (story/trigger dedupe, cooldowns, priority, generation leases, recorded
   expiry) and provider-independent budgets (atomic caps, idempotent settlement, held
   uncertain dispatch, recorded overspend); no model dispatch in Phase 1.
-- Not yet: automatic entries, watchers, recording or replay; ingestion is not started
+- Watchers (levels, bar-based moves incl. SPY, positions/orders, schedules with missed-slot
+  records), dated morning-plan and calendar-snapshot validation, outbox-to-gate handoff, and a
+  supervised background step that never blocks protection; status separates broker and
+  ingestion readiness.
+- Not yet: automatic entries, recording or replay; ingestion is not started
   by the owner commands.
 
 ## Phase 0 delivered and accepted on paper (2026-11-05)

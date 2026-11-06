@@ -1,15 +1,19 @@
-"""Read-only health, including stale supervision and persistent recovery state."""
+"""Read-only health: the stored status snapshot plus heartbeat staleness.
 
-import sqlite3
+Broker reconciliation (`ready`) and ingestion readiness (`ingestion_ready`, written by the
+signal pipeline) are reported separately; neither implies the other.
+"""
+
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+
+from trading_desk.storage.status_reader import read_status
 
 
 def status(path: Path) -> dict[str, str]:
     if not path.exists():
         return {"state": "not initialized"}
-    with sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True) as connection:
-        values = dict(connection.execute("SELECT key,value FROM metadata"))
+    values = read_status(path)
     heartbeat = values.get("heartbeat", "")
     values["healthy"] = str(
         bool(heartbeat)

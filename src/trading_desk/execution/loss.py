@@ -6,7 +6,7 @@ from decimal import Decimal
 from trading_desk.accounting.fills import total_cost
 from trading_desk.config.settings import Settings
 from trading_desk.contracts.execution import Account, Session
-from trading_desk.storage.execution_store import ExecutionStore
+from trading_desk.storage.execution.execution_store import ExecutionStore
 
 
 def _key(day: date) -> str:

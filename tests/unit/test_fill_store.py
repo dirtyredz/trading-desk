@@ -5,7 +5,7 @@ import pytest
 from tests.unit.fakes import NOW, D, Rig
 from trading_desk.accounting.fills import record_fill, total_cost
 from trading_desk.contracts.execution import Order
-from trading_desk.storage.fill_store import FillStore
+from trading_desk.storage.execution.fill_store import FillStore
 
 
 def _order(filled: int, notional: int) -> Order:

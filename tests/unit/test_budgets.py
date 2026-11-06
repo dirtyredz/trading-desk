@@ -11,9 +11,9 @@ from tests.unit.fakes import NOW
 from trading_desk.config.gates import BudgetPolicy
 from trading_desk.contracts.gates import Reservation
 from trading_desk.signals.gates.budget import Budgets
-from trading_desk.storage.budget_store import BudgetStore, HeldReservation
 from trading_desk.storage.database import Database
-from trading_desk.storage.ingestion_store import IntegrityError
+from trading_desk.storage.ingestion.ingestion_store import IntegrityError
+from trading_desk.storage.signals.budget_store import BudgetStore, HeldReservation
 
 D = Decimal
 

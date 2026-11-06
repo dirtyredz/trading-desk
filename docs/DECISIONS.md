@@ -3,6 +3,20 @@
 Accepted design, pending implementation. Sources: [plan](plans/2026-11-02-build-plan.md)
 and [review §7](research/2026-11-02-architecture-soundness.md#7-top-changes-ranked-by-impact).
 
+## 2026-11-06 - Watchers write an outbox; storage splits by responsibility
+
+Watchers are pure producers driven by one runner that commits state, the journal checkpoint
+and outbox triggers together; the gate handoff offers and acknowledges in one transaction, so
+restart neither loses nor duplicates work. Watcher checkpoints reuse `consumer_offsets` (the
+plan proposed a separate table; one offset mechanism is enough). Gate job kinds stay the four
+planned ones: held names' triggers are held-position work, other configured triggers (plan
+levels/moves, calendar slots) rank with schedules. The background step runs after protection
+and its failure is recorded, never raised. `storage/` reached 13 files, so it splits downward
+into `execution/`, `ingestion/` and `signals/` (database, migrations and the status reader stay
+at its root). Rejected: a fifth job kind (needs a schema change for no ordering benefit),
+triggers calling the gates directly (a crash between them loses or duplicates work), and
+keeping storage flat.
+
 ## 2026-11-06 - Gates and budgets are durable rows, judged under one write lock
 
 Chosen: dedupe keys, jobs, cooldowns and an append-only transition log in SQLite; one job per

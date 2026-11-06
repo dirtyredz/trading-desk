@@ -3,8 +3,8 @@
 from decimal import Decimal
 
 from trading_desk.contracts.execution import Order
-from trading_desk.storage.execution_store import ExecutionStore
-from trading_desk.storage.fill_store import FillStore
+from trading_desk.storage.execution.execution_store import ExecutionStore
+from trading_desk.storage.execution.fill_store import FillStore
 
 
 def record_fill(store: ExecutionStore, order: Order, bps: Decimal) -> None:

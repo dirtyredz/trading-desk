@@ -27,9 +27,9 @@ from trading_desk.execution.protection import requires_recovery
 from trading_desk.execution.reconciliation import reconcile, settled
 from trading_desk.execution.session_exit import exit_deadline, overdue
 from trading_desk.execution.sizing import size
-from trading_desk.storage.event_store import EventStore
-from trading_desk.storage.execution_store import ExecutionStore
-from trading_desk.storage.opportunity_store import OpportunityStore
+from trading_desk.storage.execution.event_store import EventStore
+from trading_desk.storage.execution.execution_store import ExecutionStore
+from trading_desk.storage.signals.opportunity_store import OpportunityStore
 
 # Supervision cadence. Each exposed tick costs ~4 REST calls (account, open orders, positions,
 # one nested order read), so 2 s stays near 120 requests/minute against Alpaca's 200.
@@ -67,6 +67,11 @@ class Executor:
         )
         self.view = (positions, orders)
         return positions, orders, problems
+
+    def session(self, now: datetime) -> Session | None:
+        """Today's exchange session from the calendar cached by `tick` (no broker read)."""
+        day = session_day(now)
+        return next((s for s in self._sessions.get(day, []) if s.day == day), None)
 
     def kill(self, reason: str, now: datetime) -> None:
         self.store.set("kill", reason or "owner kill")  # persist before any fallible I/O

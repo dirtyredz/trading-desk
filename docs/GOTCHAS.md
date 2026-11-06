@@ -89,6 +89,13 @@ Reconfirm entitlements and broker rules when implementing connectivity.
 - **Quote age is 3 s now:** thin IEX names often deny as stale; that is measured during
   recording, not widened. The account snapshot must also be under 10 s old at decision time,
   so slow calendar/quote reads can deny an otherwise valid entry.
+- **Missed slots stay missed:** a schedule slot found after its 15-minute grace (restart,
+  outage) is recorded `missed` with no work; a trigger reaching the gates after its deadline is
+  suppressed (`deadline already passed`). Nothing is renewed.
+- **Moves need bars:** move rules read streamed one-minute IEX bars only; with too few bars
+  in the window (coverage) or too little volume nothing fires. Quotes never imply volume.
+- **Background step is best-effort:** it runs after the tick; an exception is recorded as
+  `signals_error` and retried next cycle. Health shows it; protection does not wait for it.
 - **Older code on a migrated database:** Phase 0 code still opens a database with 002+ tables
   (it only runs `CREATE TABLE IF NOT EXISTS` for 001), so rolling back the code is safe; the
   newer code refuses a database whose history names a migration it does not ship.

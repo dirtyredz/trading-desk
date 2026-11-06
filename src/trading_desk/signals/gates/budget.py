@@ -12,7 +12,7 @@ from decimal import Decimal
 
 from trading_desk.config.gates import BudgetPolicy
 from trading_desk.contracts.gates import BudgetKind, Reservation
-from trading_desk.storage.budget_store import BudgetStore, Usage
+from trading_desk.storage.signals.budget_store import BudgetStore, Usage
 
 
 def refusal(policy: BudgetPolicy, kind: BudgetKind, cost: Decimal, usage: Usage) -> str | None:

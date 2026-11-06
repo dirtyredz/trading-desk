@@ -17,8 +17,8 @@ from trading_desk.broker.throttle import BudgetDeferred
 from trading_desk.config.ingestion import IngestionPolicy
 from trading_desk.contracts.ingestion import FeedState
 from trading_desk.storage.database import Database
-from trading_desk.storage.feed_store import FeedStore
-from trading_desk.storage.ingestion_store import IngestionStore, IntegrityError
+from trading_desk.storage.ingestion.feed_store import FeedStore
+from trading_desk.storage.ingestion.ingestion_store import IngestionStore, IntegrityError
 
 DEFERRED_RETRY = timedelta(seconds=4)  # background budget refused: try again shortly
 MAX_RETRY = timedelta(seconds=60)

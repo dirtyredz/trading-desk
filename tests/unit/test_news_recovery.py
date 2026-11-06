@@ -13,9 +13,9 @@ from trading_desk.broker.throttle import BudgetDeferred
 from trading_desk.config.ingestion import IngestionPolicy
 from trading_desk.runtime.ingestion import Ingestion
 from trading_desk.signals.data.news import FetchResult, NewsRecovery
-from trading_desk.storage.blob_store import BlobStore
-from trading_desk.storage.feed_store import FeedStore
-from trading_desk.storage.ingestion_store import IngestionStore
+from trading_desk.storage.ingestion.blob_store import BlobStore
+from trading_desk.storage.ingestion.feed_store import FeedStore
+from trading_desk.storage.ingestion.ingestion_store import IngestionStore
 
 POLICY = IngestionPolicy(page_size=2)
 FEED = POLICY.news_feed

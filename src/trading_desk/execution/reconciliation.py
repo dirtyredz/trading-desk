@@ -9,7 +9,7 @@ from trading_desk.config.settings import Settings
 from trading_desk.contracts.events import session_day
 from trading_desk.contracts.execution import TERMINAL, Account, Intent, Order, Position
 from trading_desk.execution.protection import requires_recovery, self_healing
-from trading_desk.storage.execution_store import ExecutionStore
+from trading_desk.storage.execution.execution_store import ExecutionStore
 
 
 def settled(intent: Intent) -> bool:

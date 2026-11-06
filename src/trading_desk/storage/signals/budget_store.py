@@ -14,7 +14,7 @@ from decimal import Decimal
 from trading_desk.contracts.events import session_day
 from trading_desk.contracts.gates import BudgetKind, Reservation
 from trading_desk.storage.database import Database
-from trading_desk.storage.ingestion_store import IntegrityError
+from trading_desk.storage.ingestion.ingestion_store import IntegrityError
 
 
 @dataclass(frozen=True)

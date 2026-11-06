@@ -12,8 +12,8 @@ from trading_desk.config.settings import load_settings
 from trading_desk.execution.service import Executor
 from trading_desk.runtime.writer_lock import writer_lock
 from trading_desk.storage.database import Database
-from trading_desk.storage.event_store import EventStore
-from trading_desk.storage.execution_store import ExecutionStore
+from trading_desk.storage.execution.event_store import EventStore
+from trading_desk.storage.execution.execution_store import ExecutionStore
 
 
 @contextmanager

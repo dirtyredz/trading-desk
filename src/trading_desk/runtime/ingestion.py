@@ -21,10 +21,10 @@ from trading_desk.contracts.market_data import MarketObservation
 from trading_desk.signals.data.freshness import Readiness, readiness
 from trading_desk.signals.data.news import FetchRequest, FetchResult, NewsRecovery
 from trading_desk.signals.data.subscriptions import Selection, changes, select
-from trading_desk.storage.blob_store import BlobError
 from trading_desk.storage.database import Database
-from trading_desk.storage.feed_store import FeedStore
-from trading_desk.storage.ingestion_store import IngestionStore, IntegrityError
+from trading_desk.storage.ingestion.blob_store import BlobError
+from trading_desk.storage.ingestion.feed_store import FeedStore
+from trading_desk.storage.ingestion.ingestion_store import IngestionStore, IntegrityError
 
 PERSISTENCE_ERRORS = (sqlite3.Error, OSError, BlobError)
 
@@ -96,6 +96,7 @@ class Ingestion:
         self.persistence_failures = 0
         self.market_conflicts = 0
         self.last_error = ""
+        self.queue_depth = 0  # signals drained by the last step: the backlog it found
         self._restart = False
 
     def start(self) -> None:
@@ -116,7 +117,8 @@ class Ingestion:
                 self.news.invalidate(drained_at, "persistence failure")
                 self.news.begin(drained_at)
                 self._restart = False
-            for signal in self.news_stream.drain():
+            news = self.news_stream.drain()
+            for signal in news:
                 self.news.on_signal(signal)
             for result in self.fetcher.collect():
                 self.news.on_result(result)
@@ -124,7 +126,9 @@ class Ingestion:
             if request is not None:
                 self.fetcher.submit(request)
             self.news.tick(drained_at)
-            for market in self.market_stream.drain():
+            market_signals = self.market_stream.drain()
+            self.queue_depth = len(news) + len(market_signals)
+            for market in market_signals:
                 self._market(market.kind, market.at, market.item)
         except PERSISTENCE_ERRORS as exc:
             self.persistence_failures += 1
@@ -178,6 +182,7 @@ class Ingestion:
             "market_conflicts": self.market_conflicts,
             "persistence_failures": self.persistence_failures,
             "omitted_symbols": len(self.selection.omitted) if self.selection else 0,
+            "queue_depth": self.queue_depth,
             "last_error": self.last_error,
         }
 
