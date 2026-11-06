@@ -96,6 +96,13 @@ Reconfirm entitlements and broker rules when implementing connectivity.
   in the window (coverage) or too little volume nothing fires. Quotes never imply volume.
 - **Background step is best-effort:** it runs after the tick; an exception is recorded as
   `signals_error` and retried next cycle. Health shows it; protection does not wait for it.
+- **Delayed-data look-ahead:** historical SIP is available only after a delay; a replay that
+  used it as if live would know prices the desk could not have known. SIP rows are
+  `enrichment`, exported separately and ignored by watchers and quotes.
+- **Recording finalization timing:** `--finalize` before close + 15 min skips SIP (reported
+  "not yet available"); run it again later. Missing SIP entitlement is reported in coverage.
+- **Initial state carries news history:** the boundary dump includes every journaled news
+  observation (foreign keys need them); it grows with the journal until pruning exists.
 - **Older code on a migrated database:** Phase 0 code still opens a database with 002+ tables
   (it only runs `CREATE TABLE IF NOT EXISTS` for 001), so rolling back the code is safe; the
   newer code refuses a database whose history names a migration it does not ship.

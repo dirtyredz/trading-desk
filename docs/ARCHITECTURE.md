@@ -244,6 +244,34 @@ and `ingestion_ready` separately, plus feed status, open gaps, pending jobs and 
 job, queue depth, subscription omissions and budget pressure (read via
 `storage/status_reader.py`).
 
+## Phase 1 recording
+
+`record-day --session D --plan P` (`runtime/record_day.py`) opens the normal account-bound
+desk (`runtime/assembly.open_desk`, so a second writer is refused), validates the dated owner
+plan, and starts or resumes the session's capture (`evaluation/replay/recorder.Recorder`): in
+one transaction it writes the logical state (`storage/recording_store.logical_state`: every
+behaviour-relevant table, news observations included, market observations and capture rows
+excluded) to `initial-state.json` and records the journal position. The executor runs over a
+`RecordingBroker`, which appends every call (operation, canonical arguments, invocation and
+completion time, typed result or a redacted `describe_error` failure) to `broker_calls`; the
+order-update drain is recorded the same way. The supervisor's clock is the recorder's cycle
+clock: each cycle start (and any kill request) becomes a marker, and a resumed capture adds a
+`restart` marker, so replay can drive the same loop. Ingestion runs in the background step and
+REST budget counters are published each cycle. Nothing proposes entries.
+
+`record-day --finalize DIR` runs after the close plus more than 15 minutes: historical SIP
+bars for every observed symbol (and SPY) are appended as `enrichment` with their actual
+retrieval time (unavailable entitlement is reported, not substituted), then the export writes
+`events.jsonl` (live observations by durable sequence, plus gap records), `broker.jsonl`,
+`sip-enrichment.jsonl`, `payloads/<sha256>` and finally `manifest.json` (schema/code/lock/config
+hashes, feeds, coverage, artifact hashes). Every hash is re-verified; the capture is marked
+`complete` or `incomplete`. A crash leaves the capture `capturing`; any manifest written before
+finalization says `complete: false`. `latency.json` (`evaluation/replay/latency.summarize`)
+reports publication-to-first-receipt, revision-to-receipt, receipt-to-durable-write (target
+p95 < 1 s, reported met or not), gap durations, quote age/spread by feed, subscription
+omissions and REST waiting; routing and queue delay are reported as not estimable.
+`007_recordings.sql` holds capture sessions, broker calls and the artifact inventory.
+
 ## Phase 1 storage (delivered so far)
 
 `storage/migrate.py` runs on every `Database` open. `schema_migrations` records version,

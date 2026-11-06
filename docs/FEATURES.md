@@ -9,7 +9,7 @@
 
 ## Planned capabilities
 
-- Phase 1 (remaining): recording and offline replay.
+- Phase 1 (remaining): offline replay and owner wrappers.
 - Phase 2: Haiku triage, recall evaluation, isolated SDK worker and audited gateway.
 - Phase 3: bounded evidence gathering, one analyst, veto judge and shadow research chain.
 - Phase 4: independent controls, complete cost accounting, frozen epochs and forward paper activation.
@@ -35,8 +35,11 @@
   records), dated morning-plan and calendar-snapshot validation, outbox-to-gate handoff, and a
   supervised background step that never blocks protection; status separates broker and
   ingestion readiness.
-- Not yet: automatic entries, recording or replay; ingestion is not started
-  by the owner commands.
+- Durable recording (`record-day`): boundary snapshot, ordered redacted broker calls and
+  cycle markers, restart-resumable capture, delayed SIP enrichment kept separate, verified
+  export with manifest, and a latency/coverage report.
+- Not yet: automatic entries or offline replay; only `record-day` runs ingestion (`start`
+  does not).
 
 ## Phase 0 delivered and accepted on paper (2026-11-05)
 

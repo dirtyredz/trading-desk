@@ -2,17 +2,18 @@
 
 import argparse
 import json
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from pathlib import Path
 
 from trading_desk.broker.discovery import require_configured_id
 from trading_desk.broker.errors import describe_error
 from trading_desk.config.secrets import credentials
 from trading_desk.config.settings import load_settings
-from trading_desk.runtime.assembly import assemble
+from trading_desk.runtime.assembly import assemble, open_desk
 from trading_desk.runtime.health import status
 from trading_desk.runtime.logging import configure
 from trading_desk.runtime.paper_check import close_all, paper_check
+from trading_desk.runtime.record_day import finalize, record_day
 from trading_desk.runtime.supervisor import run
 
 
@@ -29,6 +30,7 @@ def main() -> int:
             "reset-kill",
             "close",
             "paper-check",
+            "record-day",
         ],
     )
     parser.add_argument("--root", type=Path, default=Path.cwd())
@@ -38,6 +40,9 @@ def main() -> int:
     parser.add_argument("--news-id")
     parser.add_argument("--category", choices=["earnings", "guidance", "analyst"])
     parser.add_argument("--confirm-numeric", action="store_true")
+    parser.add_argument("--session", type=date.fromisoformat)
+    parser.add_argument("--plan", type=Path)
+    parser.add_argument("--finalize", type=Path, metavar="CAPTURE_DIR")
     args = parser.parse_args()
     configure()
     root = args.root.resolve()
@@ -60,6 +65,9 @@ def main() -> int:
             keys = credentials()  # clear missing-key message before configuration/account checks
             if args.command == "paper-check":
                 require_configured_id(load_settings(root), keys)
+            if args.command == "record-day":
+                _record(root, args.session, args.plan, args.finalize, args.once)
+                return 0
             with assemble(root) as (executor, broker):
                 now = datetime.now(UTC)
                 if args.command == "start":
@@ -88,6 +96,21 @@ def main() -> int:
     except Exception as exc:
         print(f"FAILED: broker/storage operation ({describe_error(exc)}); entries remain blocked")
         return 2
+
+
+def _record(
+    root: Path, session: date | None, plan: Path | None, capture: Path | None, once: bool
+) -> None:
+    if capture is None and (session is None or plan is None):
+        raise ValueError("record-day needs --session and --plan, or --finalize CAPTURE_DIR")
+    with open_desk(root) as desk:
+        if capture is not None:
+            manifest = finalize(desk, capture.resolve())
+            print(f"Capture {manifest.capture_id}: {manifest.status}; coverage {manifest.coverage}")
+        else:
+            assert session is not None and plan is not None
+            recorded = record_day(desk, session, plan.resolve(), once)
+            print(f"Capture {recorded.capture_id} recording to {recorded.directory}")
 
 
 if __name__ == "__main__":

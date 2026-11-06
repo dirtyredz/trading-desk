@@ -13,9 +13,11 @@ from collections.abc import Callable
 from datetime import datetime
 
 from trading_desk.config.gates import GatePolicy
+from trading_desk.config.settings import Settings
+from trading_desk.config.strategy import StrategyPolicy
 from trading_desk.contracts.gates import JobKind
 from trading_desk.contracts.opportunities import Opportunity
-from trading_desk.contracts.watchers import Trigger
+from trading_desk.contracts.watchers import CalendarSnapshot, DailyPlan, Trigger
 from trading_desk.execution.service import Executor
 from trading_desk.runtime.ingestion import Ingestion
 from trading_desk.signals.gates.budget import Budgets
@@ -23,6 +25,9 @@ from trading_desk.signals.gates.deduplication import news_request, request
 from trading_desk.signals.strategy.opportunities import OpportunityBuilder
 from trading_desk.signals.watchers.runner import Watchers
 from trading_desk.storage.database import Database
+from trading_desk.storage.ingestion.feed_store import FeedStore
+from trading_desk.storage.ingestion.ingestion_store import IngestionStore
+from trading_desk.storage.signals.budget_store import BudgetStore
 from trading_desk.storage.signals.gate_store import GateStore
 from trading_desk.storage.signals.opportunity_store import OpportunityStore
 from trading_desk.storage.signals.watcher_store import WatcherStore
@@ -128,3 +133,43 @@ class SignalPipeline:
             values.update(self.budgets.pressure(now))
         for key, value in values.items():
             self.publish(key, value)
+
+
+def build_pipeline(
+    executor: Executor,
+    db: Database,
+    journal: IngestionStore,
+    settings: Settings,
+    strategy: StrategyPolicy,
+    policy: GatePolicy,
+    run_id: str,
+    plan: DailyPlan | None,
+    calendar: CalendarSnapshot | None,
+    index_symbol: str = "SPY",
+    ingestion: Ingestion | None = None,
+) -> SignalPipeline:
+    """The one signal stack used by record-day and by offline replay."""
+    opportunities = executor.opportunities or OpportunityStore(db)
+    builder = OpportunityBuilder(
+        db,
+        journal,
+        FeedStore(db),
+        opportunities,
+        settings,
+        strategy,
+        executor.broker.sessions,  # recorded like every other broker read
+    )
+    outbox = WatcherStore(db)
+    watchers = Watchers(db, journal, outbox, run_id, plan, calendar, index_symbol)
+    return SignalPipeline(
+        executor,
+        db,
+        opportunities,
+        builder,
+        watchers,
+        outbox,
+        GateStore(db),
+        policy,
+        Budgets(BudgetStore(db), policy.budget),
+        ingestion,
+    )

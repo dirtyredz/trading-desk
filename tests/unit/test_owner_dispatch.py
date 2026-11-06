@@ -77,3 +77,16 @@ def test_empty_id_discovery_prints_uuid_and_fails(
     assert 'expected_account_id = "uuid-123"' in out
     assert "PA3W0001" in out
     assert "sekrit" not in out
+
+
+def test_record_day_needs_a_session_and_plan(
+    rig: Rig, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    def refuse(root: Path) -> None:
+        raise AssertionError("must not open the desk")
+
+    monkeypatch.setattr(cli, "credentials", lambda: None)
+    monkeypatch.setattr(cli, "open_desk", refuse)
+    monkeypatch.setattr("sys.argv", ["desk", "record-day", "--root", str(rig.root)])
+    assert cli.main() == 1
+    assert "record-day needs --session and --plan" in capsys.readouterr().out

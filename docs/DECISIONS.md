@@ -3,6 +3,19 @@
 Accepted design, pending implementation. Sources: [plan](plans/2026-11-02-build-plan.md)
 and [review §7](research/2026-11-02-architecture-soundness.md#7-top-changes-ranked-by-impact).
 
+## 2026-11-06 - Record at the writer boundary; SIP is separate enrichment
+
+Chosen: a capture starts with a one-transaction logical-state dump plus the journal position,
+then records every broker call, order-update drain, supervision cycle, kill request and restart
+in order, so replay can drive the same supervisor with recorded responses. Inputs stay in the
+observation journal and are exported, not duplicated. SIP bars are fetched only after the
+close plus more than 15 minutes, stored as `enrichment` with their real retrieval time, and
+exported to their own file; they never enter `events.jsonl` or an executable quote. Exports
+are file-by-file atomic with the manifest last; only a finalized, re-verified export is
+`complete`. Rejected: snapshotting the SQLite file (not a logical boundary, carries volatile
+rows), recording raw HTTP (credentials and headers), and mixing SIP into the live timeline
+(look-ahead).
+
 ## 2026-11-06 - Watchers write an outbox; storage splits by responsibility
 
 Watchers are pure producers driven by one runner that commits state, the journal checkpoint
