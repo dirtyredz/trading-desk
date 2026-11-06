@@ -78,10 +78,8 @@ def test_settings_reject_unsafe(field: str, value: object) -> None:
         ("kill", "kill switch"),
         ("ready", "reconciliation required"),
         ("universe", "outside universe"),
-        ("event", "eligible primary numeric news required"),
-        ("early_news", "ineligible event"),
         ("expired", "expired proposal"),
-        ("stale_quote", "stale IEX quote: AAA age 11.00s exceeds 10s"),
+        ("stale_quote", "stale IEX quote: AAA age 11.00s exceeds 3s"),
         ("future_quote", "AAA timestamp is 3.00s in the future, beyond 2s clock-skew"),
         ("quote_symbol", "symbol BBB does not match AAA"),
         ("crossed", "crossed bid 101 > ask"),
@@ -98,18 +96,12 @@ def test_settings_reject_unsafe(field: str, value: object) -> None:
 def test_each_entry_limit(rig: Rig, case: str, reason: str) -> None:
     s, p = rig.settings, rig.proposal()
     quote = rig.broker.quote("AAA")
-    event = rig.events.get("e")
-    assert event
     now = NOW
     session = rig.broker.calendar[0]
     intents: list[Intent] = []
     positions: list[Position] = []
     if case == "universe":
         p = p.model_copy(update={"symbol": "NO"})
-    if case == "event":
-        event = None
-    if case == "early_news":
-        now -= timedelta(microseconds=1)
     if case == "expired":
         p = p.model_copy(update={"expires_at": now})
     if case == "stale_quote":
@@ -147,7 +139,6 @@ def test_each_entry_limit(rig: Rig, case: str, reason: str) -> None:
     reasons = entry_reasons(
         s,
         p,
-        event,
         quote,
         now,
         None if case == "no_session" else session,
@@ -165,7 +156,7 @@ def test_quote_slightly_in_future_is_accepted(rig: Rig) -> None:
     assert quote_reasons(rig.settings, "AAA", quote, NOW) == []
 
 
-@pytest.mark.parametrize("seconds", [-2, 10])
+@pytest.mark.parametrize("seconds", [-2, 3])
 def test_quote_skew_and_age_boundaries_accepted(rig: Rig, seconds: int) -> None:
     quote = rig.broker.quote("AAA").model_copy(update={"at": NOW - timedelta(seconds=seconds)})
     assert quote_reasons(rig.settings, "AAA", quote, NOW) == []

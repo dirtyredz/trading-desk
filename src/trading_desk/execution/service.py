@@ -17,9 +17,9 @@ from trading_desk.contracts.execution import (
     Order,
     Position,
     Session,
-    client_id_for,
 )
-from trading_desk.execution.exits import exit_intent
+from trading_desk.execution.admission import admit
+from trading_desk.execution.intents import entry_intent, exit_intent
 from trading_desk.execution.limits import capacity, entry_reasons, may_exit, submission_deadline
 from trading_desk.execution.loss import check_loss, start_equity
 from trading_desk.execution.partial import attach_protection
@@ -29,6 +29,7 @@ from trading_desk.execution.session_exit import exit_deadline, overdue
 from trading_desk.execution.sizing import size
 from trading_desk.storage.event_store import EventStore
 from trading_desk.storage.execution_store import ExecutionStore
+from trading_desk.storage.opportunity_store import OpportunityStore
 
 # Supervision cadence. Each exposed tick costs ~4 REST calls (account, open orders, positions,
 # one nested order read), so 2 s stays near 120 requests/minute against Alpaca's 200.
@@ -44,11 +45,14 @@ class Executor:
         events: EventStore,
         broker: Broker,
         clock: Callable[[], datetime] | None = None,
+        opportunities: OpportunityStore | None = None,
     ):
         self.settings, self.store, self.events, self.broker = settings, store, events, broker
+        self.opportunities = opportunities
         self.clock = clock or (lambda: datetime.now(UTC))
         self.store.set("ready", "0")
         self._account: Account | None = None
+        self._account_at: datetime | None = None  # when the latest account read started
         self._sessions: dict[date, list[Session]] = {}
         # Positions and flattened orders from the latest refresh, for supervisors and owner
         # commands that must judge broker state without paying for a second read.
@@ -56,6 +60,7 @@ class Executor:
 
     def refresh(self, now: datetime) -> tuple[list[Position], list[Order], list[str]]:
         require_aware(now)
+        self._account_at = max(now, self.clock())  # caller time may run ahead of clock
         self._account = self.broker.account()  # one account read per refresh, shared with tick
         positions, orders, problems = reconcile(
             self.store, self.broker, self.settings, now, self._account
@@ -127,7 +132,8 @@ class Executor:
             return existing
         self.tick(now)
         positions, _, problems = self.refresh(now)
-        account = self.broker.account()
+        account, account_at = self._account, self._account_at  # this refresh's snapshot
+        assert account is not None and account_at is not None
         self.settings.verify_account(account.account_id)
         day = session_day(now)
         sessions = self.broker.sessions(day, day + timedelta(days=10))
@@ -141,10 +147,13 @@ class Executor:
             and self.settings.calendar_verified_through >= day + timedelta(days=5)
             and proposal.symbol in self.settings.earnings_known
         )
-        reasons = entry_reasons(
+        opportunity = (
+            self.opportunities.get(proposal.event_id) if self.opportunities is not None else None
+        )
+        admission = admit(proposal, opportunity, self.events.get(proposal.event_id), now)
+        reasons = list(admission.reasons) + entry_reasons(
             self.settings,
             proposal,
-            self.events.get(proposal.event_id),
             quote,
             now,
             session,
@@ -156,6 +165,12 @@ class Executor:
         )
         if account.blocked:
             reasons.append("broker account blocked")
+        account_age = (now - account_at).total_seconds()
+        if account_age > self.settings.account_seconds:
+            reasons.append(
+                f"stale account snapshot: age {account_age:.2f}s exceeds "
+                f"{self.settings.account_seconds}s"
+            )
         if reasons or session is None:
             raise ValueError("entry denied: " + "; ".join(reasons))
         risk_settings = self.settings.model_copy(
@@ -175,21 +190,19 @@ class Executor:
         qty, stop, target = size(risk_settings, price, available, proposal.holding == "multi_day")
         if qty < 1:
             raise ValueError("abstain: one share exceeds risk/notional/cash/gross/turnover cap")
-        intent = Intent(
-            correlation_id=proposal.correlation_id,
-            intent_id=proposal.proposal_id,
-            client_id=client_id_for(proposal.proposal_id),
-            symbol=proposal.symbol,
-            qty=qty,
-            limit=price,
-            stop=stop,
-            target=target,
-            created_at=now,
-            session=day,
+        intent = entry_intent(
+            proposal,
+            qty,
+            price,
+            stop,
+            target,
+            now,
+            day,
             cancel_at=now + timedelta(seconds=self.settings.entry_seconds),
-            submit_before=submission_deadline(self.settings, proposal, quote, session),
+            submit_before=submission_deadline(
+                self.settings, proposal, quote, session, admission.expires_at, account_at
+            ),
             exit_at=exit_deadline(sessions, proposal.holding == "multi_day"),
-            holding=proposal.holding,
         )
         with self.store.db.transaction():
             self.store.save(intent)

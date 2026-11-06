@@ -1,0 +1,20 @@
+# Phase 1 strategy timing and authority policy (version 1). Nonsecret engineering inputs
+# fixed by the Phase 1 plan; not evaluated strategy settings. Change by editing and committing,
+# with the reason in docs/DECISIONS.md. Opportunities record this file's hash.
+version = 1
+parser_version = "numeric-1"
+approved_sources = ["benzinga"]
+# Regular session: eligible at publication + 15 min; a first receipt more than 5 min after
+# publication is research-only.
+regular_delay_minutes = 15
+late_receipt_minutes = 5
+# Overnight/pre-market: published within 18 h of the next open and received by 09:35 ET;
+# eligible no earlier than 09:45 ET.
+overnight_hours = 18
+premarket_receipt_cutoff = 09:35:00
+premarket_eligible = 09:45:00
+# Expiry = eligible time + 15 min (exclusive).
+window_minutes = 15
+entry_cutoff_minutes = 45
+fomc_block = 13:45:00
+clock_skew_seconds = 2

@@ -1,18 +1,19 @@
-"""Pure executor checks; no caller can supply an approval override."""
+"""Pure executor checks; no caller can supply an approval override.
+
+News evidence (opportunity or diagnostic event) is judged in `execution/admission.py`."""
 
 from datetime import datetime, time, timedelta
 from decimal import Decimal
 
 from trading_desk.config.settings import Settings
 from trading_desk.contracts.decisions import Proposal, Quote
-from trading_desk.contracts.events import NEW_YORK, Event, session_day
+from trading_desk.contracts.events import NEW_YORK, session_day
 from trading_desk.contracts.execution import TERMINAL, Intent, Position, Session
 
 
 def entry_reasons(
     s: Settings,
     p: Proposal,
-    event: Event | None,
     quote: Quote,
     now: datetime,
     session: Session | None,
@@ -29,17 +30,6 @@ def entry_reasons(
         reasons.append("reconciliation required")
     if p.symbol not in s.universe:
         reasons.append("outside universe")
-    if not event or not event.primary or not event.quantified or event.provider != "benzinga":
-        reasons.append("eligible primary numeric news required")
-    elif (
-        p.symbol not in event.symbols
-        or event.category == "other"
-        or now < event.published_at + timedelta(minutes=15)
-        or event.received_at > now
-        or now - event.published_at > timedelta(hours=24)
-        or (p.holding == "multi_day" and event.category not in {"earnings", "guidance"})
-    ):
-        reasons.append("ineligible event")
     if p.expires_at <= now:
         reasons.append("expired proposal")
     reasons.extend(quote_reasons(s, p.symbol, quote, now))
@@ -154,12 +144,24 @@ def may_exit(opened: datetime, now: datetime, reason: str, settings: Settings) -
     )
 
 
-def submission_deadline(s: Settings, p: Proposal, quote: Quote, session: Session) -> datetime:
+def submission_deadline(
+    s: Settings,
+    p: Proposal,
+    quote: Quote,
+    session: Session,
+    evidence_expires: datetime | None = None,
+    account_at: datetime | None = None,
+) -> datetime:
+    """The validation lease: the earliest of every input's expiry and the session cutoffs."""
     deadlines = [
         p.expires_at,
         quote.at + timedelta(seconds=s.quote_seconds),
         session.closes - timedelta(minutes=45),
     ]
+    if evidence_expires is not None:
+        deadlines.append(evidence_expires)
+    if account_at is not None:
+        deadlines.append(account_at + timedelta(seconds=s.account_seconds))
     if session.day in s.fomc_days:
         deadlines.append(datetime.combine(session.day, time(13, 45), NEW_YORK))
     return min(deadlines)

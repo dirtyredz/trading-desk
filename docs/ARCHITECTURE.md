@@ -119,7 +119,7 @@ Partial entry fills (`execution/partial.py`): when the five-second protection de
 passes with part of the parent filled, the executor cancels the unfilled remainder (which
 also cancels the bracket legs), waits for the parent to turn terminal, re-reads the position
 and submits one `protect` intent, an OCO take-profit/stop sized to the filled shares at the
-entry's levels (`execution/exits.py` builds it; `contracts/execution.Intent.kind` is
+entry's levels (`execution/intents.py` builds it, beside the entry and exit builders; `contracts/execution.Intent.kind` is
 `entry`, `exit` or `protect`, and `client_id_for` derives every client order ID). One attempt
 per entry: a rejected or ambiguous OCO, an unacknowledged cancel past the 30-second grace,
 a fractional fill or a changed position falls back to kill and flatten.
@@ -166,6 +166,31 @@ entries). Changes unsubscribe before subscribing. IEX quotes and one-minute bars
 recovered" note. `signals/data/freshness.readiness` combines news state, gaps, market connection
 and selection, independent of the executor's reconciliation `ready` flag.
 
+## Phase 1 eligibility and execution revalidation
+
+`signals/strategy/opportunities.OpportunityBuilder` consumes the journal (consumer offset
+`strategy`) on the writer. Each news revision is parsed by `news_facts.parse` (earnings actual
+vs estimate, guidance old -> new, analyst price target from -> to; anything ambiguous abstains)
+and becomes one immutable `Opportunity` per symbol under the strategy policy version, with its
+facts, reasons and policy hash; facts, opportunities and the offset commit together. Timing
+(`eligibility.timing`) uses actual sessions and the story's earliest publication and first
+receipt among revisions durable by the revision's write time (the observation cutoff):
+regular session = publication + 15 min, research-only if first receipt is over 5 min late;
+pre-market/overnight = published within 18 h of the next open and received by 09:35 ET,
+eligible from 09:45 ET; expiry = eligible + 15 min, exclusive; nothing eligible at or after
+close - 45 min or (FOMC days) 13:45 ET. Only approved providers (`benzinga`) on the authenticated
+Alpaca news feed, inside the universe, with numeric facts and no open news gap, are eligible.
+Ineligible opportunities are kept with reasons (`excluded` disposition) for cohort accounting.
+
+`Executor.enter` recomputes evidence at the boundary (`execution/admission.admit`): the
+proposal's `event_id` is looked up in the opportunity store (Phase 1) or the legacy diagnostic
+events (owner-attested paper-check); provenance is where it is stored, never a caller flag. An
+opportunity must be eligible, for the same symbol, inside its window, and multi-day only when
+allowed. The account snapshot from the entry's refresh must be at most 10 s old after the
+calendar and quote reads; quotes at most 3 s. `submit_before` is the earliest of proposal
+expiry, opportunity expiry, quote expiry, account-snapshot expiry, the entry cutoff and the
+FOMC cutoff. Nothing in Phase 1 proposes automatically.
+
 ## Phase 1 storage (delivered so far)
 
 `storage/migrate.py` runs on every `Database` open. `schema_migrations` records version,
@@ -173,6 +198,10 @@ file name and a line-ending-normalized sha256. A database without history that m
 001 schema exactly (the Phase 0 layout) has 001 registered, never re-run or rewritten; any
 other unhistoried schema, a newer version or an altered applied file is refused. Each later
 migration and its history row commit in one `BEGIN IMMEDIATE`, statement by statement.
+
+`003_opportunities.sql` adds `news_facts` (revision x parser version), `opportunities`
+(revision x symbol x policy version) and append-only `opportunity_dispositions`; identical
+rewrites are no-ops, changed content raises.
 
 `002_ingestion.sql` adds the input journal. `observations` is append-only with a monotonic
 `seq`, stable `event_id`, run/correlation IDs, source/feed, event/receipt/durable-write times,

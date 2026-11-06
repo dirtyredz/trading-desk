@@ -3,6 +3,18 @@
 Accepted design, pending implementation. Sources: [plan](plans/2026-11-02-build-plan.md)
 and [review §7](research/2026-11-02-architecture-soundness.md#7-top-changes-ranked-by-impact).
 
+## 2026-11-06 - Three-second quotes, account snapshots and stored-evidence admission
+
+The Phase 1 plan requires quotes at most 3 s old; the shipped default drops from 10 s to 3 s
+(`quote_seconds`, still owner-configurable up to 30). The account/position snapshot an entry
+relies on must be at most 10 s old when the entry is decided, and bounds the submission lease.
+Entry evidence is recomputed from stored records only: a proposal names an opportunity or a
+legacy diagnostic event by ID, and its provenance is where that record is stored. Numeric facts
+come from three explicit templates; everything else abstains. Ineligible opportunities are
+retained. Rejected: widening quote age for thin IEX names (admits stale prices; the recording
+measures denial coverage instead), a provenance flag on the proposal (a caller-supplied bypass),
+and fuzzy or model-based number extraction (non-deterministic, unauditable).
+
 ## 2026-11-05 - Group Phase 1 homes under `signals/` and `evaluation/`; CLI moves into runtime
 
 Phase 1 adds data, strategy, gates and watchers, with replay next and triage, research,

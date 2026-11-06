@@ -12,6 +12,7 @@ from trading_desk.execution.service import Executor
 from trading_desk.storage.database import Database
 from trading_desk.storage.event_store import EventStore
 from trading_desk.storage.execution_store import ExecutionStore
+from trading_desk.storage.opportunity_store import OpportunityStore
 
 D = Decimal
 NOW = datetime(2026, 11, 2, 16, tzinfo=UTC)  # 11am New York, after DST transition
@@ -174,12 +175,18 @@ class Rig:
         self.db = Database(root / "test.sqlite3")
         self.store = ExecutionStore(self.db)
         self.events = EventStore(self.db)
+        self.opportunities = OpportunityStore(self.db)
         self.settings = Settings(
             expected_account_id="paper-id", universe=("AAA", "BBB", "CCC", "DDD")
         )
         self.broker = FakeBroker()
         self.executor = Executor(
-            self.settings, self.store, self.events, self.broker, clock=lambda: self.broker.now
+            self.settings,
+            self.store,
+            self.events,
+            self.broker,
+            clock=lambda: self.broker.now,
+            opportunities=self.opportunities,
         )
         self.events.put(
             Event(
@@ -211,6 +218,12 @@ class Rig:
         self.db = Database(self.root / "test.sqlite3")
         self.store = ExecutionStore(self.db)
         self.events = EventStore(self.db)
+        self.opportunities = OpportunityStore(self.db)
         self.executor = Executor(
-            self.settings, self.store, self.events, self.broker, clock=lambda: self.broker.now
+            self.settings,
+            self.store,
+            self.events,
+            self.broker,
+            clock=lambda: self.broker.now,
+            opportunities=self.opportunities,
         )

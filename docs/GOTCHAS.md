@@ -83,6 +83,12 @@ Reconfirm entitlements and broker rules when implementing connectivity.
   and bars, and the news stream is assumed not to count. Unverified until owner recording.
 - **Single asyncio loop in tests:** `tests/unit/conftest.py` hands out one loopback socketpair, so a
   test may run only one `asyncio.run`.
+- **Expiry is not renewable:** an opportunity's window comes from the story's first publication
+  and first receipt. A later revision, a REST re-read or a restart never moves it; a revision
+  of a late story stays research-only. The window end is exclusive.
+- **Quote age is 3 s now:** thin IEX names often deny as stale; that is measured during
+  recording, not widened. The account snapshot must also be under 10 s old at decision time,
+  so slow calendar/quote reads can deny an otherwise valid entry.
 - **Older code on a migrated database:** Phase 0 code still opens a database with 002+ tables
   (it only runs `CREATE TABLE IF NOT EXISTS` for 001), so rolling back the code is safe; the
   newer code refuses a database whose history names a migration it does not ship.

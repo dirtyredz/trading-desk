@@ -9,7 +9,7 @@
 
 ## Planned capabilities
 
-- Phase 1 (remaining): numeric eligibility and execution revalidation, durable gates and budgets,
+- Phase 1 (remaining): durable gates and budgets,
   watchers with supervisor integration, recording and offline replay.
 - Phase 2: Haiku triage, recall evaluation, isolated SDK worker and audited gateway.
 - Phase 3: bounded evidence gathering, one analyst, veto judge and shadow research chain.
@@ -26,8 +26,11 @@
 - News stream and paginated REST recovery with durable continuations, overlap, generation
   barrier and readiness; IEX quote/bar stream with 30-symbol selection; historical SIP bars
   only when strictly older than 15 minutes, labelled enrichment and never executable.
-- Not yet: automatic entries, eligibility, watchers, gates, recording or replay; ingestion is
-  not started by the owner commands.
+- Numeric fact parsing (earnings, guidance, analyst targets; ambiguity abstains), immutable
+  per-symbol opportunities with deterministic session timing, and execution-boundary
+  admission from stored evidence; 3 s quote and 10 s account-snapshot limits.
+- Not yet: automatic entries, watchers, gates, recording or replay; ingestion is not started
+  by the owner commands.
 
 ## Phase 0 delivered and accepted on paper (2026-11-05)
 

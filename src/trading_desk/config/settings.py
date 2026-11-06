@@ -29,7 +29,10 @@ class Settings(BaseModel):
     cooldown_minutes: int = Field(default=60, ge=60)
     minimum_hold_minutes: int = Field(default=30, ge=30)
     entry_seconds: int = Field(default=30, gt=0, le=60)
-    quote_seconds: int = Field(default=10, gt=0, le=30)
+    # Phase 1 requirement: an executable IEX quote is at most three seconds old.
+    quote_seconds: int = Field(default=3, gt=0, le=30)
+    # The account/position reconciliation an entry relies on is at most this old at POST.
+    account_seconds: int = Field(default=10, gt=0, le=10)
     # Max bid/ask spread (fraction of ask) as a fraction of the stop distance:
     # 0.125 x 2% stop = 0.25%.
     max_spread_stop_fraction: Decimal = Field(default=Decimal(".125"), gt=0, le=1)
