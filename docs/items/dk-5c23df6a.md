@@ -2,8 +2,8 @@
 id: dk-5c23df6a
 type: task
 created: 2026-11-05
-status: todo
-since: 2026-11-05
+status: dropped
+since: 2026-12-10
 area: structure
 priority: P2
 rank: zzzzzn
